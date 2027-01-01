@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Analisa Chart v3.35 — Cent IDR Guardrail & Scaling Lot</title>
+<title>Analisa Chart v3.33 — Cent IDR Guardrail & Scaling Lot</title>
 <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
@@ -17,7 +17,7 @@
   }
   * { box-sizing:border-box; }
   body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); }
-  .wrap { max-width:1080px; height:100%; margin:0 auto; padding:8px; display:grid; gap:8px; overflow-y:auto; align-content:start; }
+  .wrap { max-width:1080px; margin:0 auto; padding:8px; display:grid; gap:8px; }
   .bar {
     display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between;
     background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:7px 9px;
@@ -114,7 +114,7 @@
     </div>
     <div class="group">
       <button type="button" id="ssBtn">Import SS</button>
-      <input type="file" id="ssFile" accept="image/*" multiple style="display:none;" />
+      <input type="file" id="ssFile" accept="image/*" style="display:none;" />
       <button type="button" id="linesBtn" class="active">Garis</button>
       <button type="button" id="anchorMt5Btn">Anchor</button>
       <button type="button" id="ssOnlyBtn" class="active" title="Kunci input dari SS saja">SS-Only</button>
@@ -126,7 +126,7 @@
 
   <div class="ss-panel" id="ssPanel">
     <div class="group">
-      <div id="ssThumbs" class="group" style="gap:4px;"><img id="ssThumb" class="ss-thumb" alt="Preview SS MT5" /></div>
+      <img id="ssThumb" class="ss-thumb" alt="Preview SS MT5" />
       <div>
         <div style="font-size:0.78rem; font-weight:700;">Auto-Baca SS MT5 (Full SS OCR — Cek Ulang Sebelum Order)</div>
         <div class="muted" id="ssStatus">Pilih screenshot MT5 untuk membaca Bid, Ask, dan Spread.</div>
@@ -146,7 +146,8 @@
 
   <div class="view-tabs">
     <div class="group" id="viewGroup">
-      <button type="button" data-view="chart" class="active">Chart</button>
+      <button type="button" data-view="split" class="active">Split</button>
+      <button type="button" data-view="chart">Chart</button>
       <button type="button" data-view="order">Order</button>
     </div>
     <button type="button" id="riskDrawerBtn">Risiko</button>
@@ -215,7 +216,7 @@
   const CENT_PER_IDR = 100; // 1 IDR = 100 cent IDR (1jt IDR = 100.000.000 cent IDR)
   const DAILY_LIMIT_IDR = 50000; // 10% dari 500.000 IDR = 50.000 IDR = 5.000.000 cent IDR
   const SPLIT = 2;
-  const STORE_KEY = "lwc_v335_state";
+  const STORE_KEY = "lwc_v333_state";
 
   function todayKey() {
     const d = new Date();
@@ -712,7 +713,7 @@
     $("ssPanel").classList.add("show");
     $("ssFile").click();
   });
-  let lastSsFiles = [];
+  let lastSsFile = null;
   function cropImageForOcr(file) {
     return new Promise((resolve) => {
       const img = new Image();
@@ -745,72 +746,14 @@
     });
   }
 
-  function renderSsThumbs(files) {
-    const box = $("ssThumbs");
-    if (!box) return;
-    box.innerHTML = "";
-    files.slice(0, 3).forEach((f, idx) => {
-      const img = document.createElement("img");
-      img.className = "ss-thumb";
-      img.style.width = "54px";
-      img.style.height = "44px";
-      img.alt = `SS ${idx + 1}`;
-      img.src = URL.createObjectURL(f);
-      box.appendChild(img);
-    });
-  }
-
-  async function runBatchOcr(files) {
-    const symbol = $("symbolSelect").value;
-    const list = Array.from(files || []).slice(0, 3);
-    if (!list.length) return;
-    if (typeof Tesseract === "undefined") {
-      $("ssStatus").textContent = "OCR offline/gagal dimuat. Isi Bid/Ask/Pts/Equity lalu klik Terapkan.";
-      return;
-    }
-    const merged = { bid: null, ask: null, spread: null, ptsSpread: null, equityCent: null, floatCent: null };
-    for (let i = 0; i < list.length; i++) {
-      $("ssStatus").textContent = `Membaca SS ${i + 1}/${list.length}...`;
-      try {
-        const targetImg = await cropImageForOcr(list[i]);
-        const res = await Tesseract.recognize(targetImg, "eng");
-        const parsed = parseOcrPrices(res?.data?.text || "", symbol);
-        if (parsed) {
-          if (merged.bid === null && parsed.bid !== null) merged.bid = parsed.bid;
-          if (merged.ask === null && parsed.ask !== null) merged.ask = parsed.ask;
-          if (merged.ptsSpread === null && parsed.ptsSpread) merged.ptsSpread = parsed.ptsSpread;
-          if (merged.spread === null && parsed.spread !== null) merged.spread = parsed.spread;
-          if (merged.equityCent === null && parsed.equityCent !== null) merged.equityCent = parsed.equityCent;
-          if (merged.floatCent === null && parsed.floatCent !== null) merged.floatCent = parsed.floatCent;
-        }
-      } catch (_) {}
-    }
-
-    if (merged.bid !== null) $("ssBidInput").value = merged.bid.toFixed(2);
-    if (merged.ask !== null) $("ssAskInput").value = merged.ask.toFixed(2);
-    if (merged.ptsSpread) $("ssPtsInput").value = Math.round(merged.ptsSpread * 100);
-    if (merged.spread !== null) $("ssSpreadInput").value = merged.spread.toFixed(2);
-    if (merged.equityCent !== null) $("ssEquityInput").value = merged.equityCent;
-    if (merged.floatCent !== null) $("floatCentInput").value = merged.floatCent;
-
-    const parts = [];
-    if (merged.bid !== null && merged.ask !== null) parts.push(`Bid ${merged.bid.toFixed(2)}/Ask ${merged.ask.toFixed(2)}`);
-    if (merged.spread !== null) parts.push(`Sp ${merged.spread.toFixed(2)}${merged.ptsSpread ? ` (${Math.round(merged.ptsSpread * 100)} pts)` : ""}`);
-    if (merged.equityCent !== null) parts.push(`Eq ${merged.equityCent}`);
-    if (merged.floatCent !== null) parts.push(`Float ${merged.floatCent}`);
-    $("ssStatus").textContent = parts.length
-      ? `Gabungan ${list.length} SS: ${parts.join(" • ")}. Cek lalu Terapkan.`
-      : `Terbaca ${list.length} SS (angka kurang jelas). Koreksi lalu klik Terapkan.`;
-  }
-
   $("ssFile").addEventListener("change", async (e) => {
-    const files = e.target.files;
-    if (!files || !files.length) return;
-    lastSsFiles = Array.from(files).slice(0, 3);
-    renderSsThumbs(lastSsFiles);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    lastSsFile = file;
+    $("ssThumb").src = URL.createObjectURL(file);
     $("ssPanel").classList.add("show");
     ssConfirmed = false;
-    await runBatchOcr(lastSsFiles);
+    await runOcr(file);
   });
   function syncSpreadFromBidAsk() {
     const bid = Number($("ssBidInput").value);
@@ -880,8 +823,7 @@
     $("ssPanel").classList.remove("show");
   });
   $("ssClearBtn").addEventListener("click", () => {
-    lastSsFiles = [];
-    $("ssThumbs").innerHTML = '<img id="ssThumb" class="ss-thumb" alt="Preview SS MT5" />';
+    $("ssThumb").removeAttribute("src");
     $("ssBidInput").value = "";
     $("ssAskInput").value = "";
     $("ssPtsInput").value = "";
@@ -1074,23 +1016,16 @@
     ro.observe($("chartHost"));
   }
 
-  let viewMode = "chart";
+  let viewMode = "split";
   function applyViewMode() {
     const host = $("chartHost");
     const boxes = document.querySelector(".boxes");
-    const foot = document.querySelector(".foot");
-    const isChart = viewMode === "chart";
-    host.classList.toggle("hidden-view", isChart);
-    if (boxes) boxes.style.display = isChart ? "none" : "grid";
-    if (foot) foot.style.display = isChart ? "none" : "grid";
-    document.documentElement.style.overflowY = "hidden";
-    document.body.style.overflowY = "hidden";
-    document.body.style.height = "100dvh";
-    window.scrollTo(0, 0);
+    host.classList.toggle("hidden-view", viewMode === "order");
+    if (boxes) boxes.style.display = viewMode === "chart" ? "none" : "grid";
     document.querySelectorAll("#viewGroup button").forEach((b) => {
       b.classList.toggle("active", b.dataset.view === viewMode);
     });
-    if (!isChart) requestAnimationFrame(syncChartSize);
+    if (viewMode !== "order") requestAnimationFrame(syncChartSize);
   }
   document.querySelectorAll("#viewGroup button").forEach((b) => {
     b.addEventListener("click", () => {
