@@ -277,7 +277,7 @@
   let lastRows = [], lastSource = "Fallback", lastIsFallback = true;
   let liveQuote = { bid: 0, ask: 0, spread: saved.spread };
   let state = { side: "SELL LIMIT", order: 0, sl: 0, tp1: 0, tp2: 0, tp3: 0, lot: "0.00", saran: "0.00", tier: "STOP 0.00x" };
-  let visibleCount = 52, panOffset = 0, dragStartX = null, dragStartPan = 0;
+  let visibleCount = 52, panOffset = 0, yScale = 1, yPan = 0, dragMode = null, dragStartX = 0, dragStartY = 0, dragStartPan = 0, dragStartYPan = 0, pinchStartDist = 0, pinchStartVis = 52;
   let viewMode = "chart";
 
   const $ = (id) => document.getElementById(id);
@@ -375,6 +375,8 @@
     return out;
   }
 
+  let hoverPos = null;
+
   function drawChart() {
     if (viewMode !== "chart") return;
     const host = $("chartHost");
@@ -395,7 +397,7 @@
     ctx.fillRect(0, 0, w, h);
 
     if (!lastRows.length) return;
-    const padL = 6, padR = 68, padT = 20, padB = 24;
+    const padL = 6, padR = 72, padT = 18, padB = 24;
     const plotW = Math.max(80, w - padL - padR);
     const plotH = Math.max(80, h - padT - padB);
 
@@ -416,25 +418,29 @@
         if (p) { minP = Math.min(minP, p); maxP = Math.max(maxP, p); }
       }
     }
-    const span = Math.max(0.01, maxP - minP);
-    minP -= span * 0.08;
-    maxP += span * 0.08;
+    const midP = (minP + maxP) * 0.5 + yPan;
+    const span = Math.max(0.01, (maxP - minP) * yScale);
+    minP = midP - span * 0.58;
+    maxP = midP + span * 0.58;
     const yOf = (p) => padT + (1 - (p - minP) / (maxP - minP)) * plotH;
+    const pOf = (y) => maxP - ((y - padT) / Math.max(1, plotH)) * (maxP - minP);
 
-    ctx.strokeStyle = isLight ? "#e2e8f0" : "#161a22";
+    // Subtle TradingView-like grid
+    ctx.strokeStyle = isLight ? "#e2e8f0" : "#151922";
     ctx.lineWidth = 1;
-    for (let i = 0; i <= 4; i++) {
-      const y = padT + (plotH * i) / 4;
+    for (let i = 0; i <= 5; i++) {
+      const y = padT + (plotH * i) / 5;
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
-      const price = maxP - ((maxP - minP) * i) / 4;
+      const price = maxP - ((maxP - minP) * i) / 5;
       ctx.fillStyle = isLight ? "#475569" : "#9ca3af";
       ctx.font = "11px ui-monospace,monospace";
       ctx.textAlign = "left";
       ctx.fillText(price.toFixed(2), w - padR + 6, y + 4);
     }
 
+    // Candlesticks
     const stepX = plotW / Math.max(1, slice.length);
-    const bodyW = Math.max(4, Math.min(14, stepX * 0.72));
+    const bodyW = Math.max(3, Math.min(14, stepX * 0.72));
     slice.forEach((r, i) => {
       const cx = padL + (i + 0.5) * stepX;
       const yO = yOf(r.open), yC = yOf(r.close), yH = yOf(r.high), yL = yOf(r.low);
@@ -445,7 +451,7 @@
       ctx.beginPath(); ctx.moveTo(cx, yH); ctx.lineTo(cx, yL); ctx.stroke();
 
       const top = Math.min(yO, yC);
-      const bh = Math.max(3, Math.abs(yC - yO));
+      const bh = Math.max(2.5, Math.abs(yC - yO));
       ctx.fillStyle = bull ? (isLight ? "#0f172a" : "#f4f4f5") : (isLight ? "#cbd5e1" : "#18181b");
       ctx.strokeStyle = bull ? (isLight ? "#0f172a" : "#f4f4f5") : "#a1a1aa";
       ctx.lineWidth = 1.2;
@@ -453,9 +459,10 @@
       ctx.strokeRect(cx - bodyW / 2, top, bodyW, bh);
     });
 
+    // EMA overlays
     if (showLines) {
       const drawEma = (arr, color) => {
-        ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.beginPath();
+        ctx.strokeStyle = color; ctx.lineWidth = 1.45; ctx.beginPath();
         slice.forEach((_, i) => {
           const x = padL + (i + 0.5) * stepX;
           const y = yOf(arr[start + i]);
@@ -467,6 +474,26 @@
       drawEma(emaSlow, "#52525b");
     }
 
+    // Last price line & badge
+    const lastClose = slice.at(-1)?.close;
+    if (Number.isFinite(lastClose)) {
+      const ly = yOf(lastClose);
+      ctx.save();
+      ctx.strokeStyle = isLight ? "#334155" : "#9ca3af";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 3]);
+      ctx.beginPath(); ctx.moveTo(padL, ly); ctx.lineTo(w - padR, ly); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = isLight ? "#0f172a" : "#27272a";
+      ctx.fillRect(w - padR + 1, ly - 9, padR - 2, 18);
+      ctx.fillStyle = "#f4f4f5";
+      ctx.font = "10px ui-monospace,monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(lastClose.toFixed(2), w - padR + 5, ly + 3.5);
+      ctx.restore();
+    }
+
+    // Order / SL / TP1 lines with anti-overlap badge Y
     if (showLines && state.order) {
       const levels = [
         { p: state.sl, color: "#71717a", label: "SL", dash: [4, 4] },
@@ -483,7 +510,7 @@
         placedY.push(badgeY);
 
         ctx.save();
-        ctx.strokeStyle = lv.color; ctx.lineWidth = 1.3; ctx.setLineDash(lv.dash);
+        ctx.strokeStyle = lv.color; ctx.lineWidth = 1.25; ctx.setLineDash(lv.dash);
         ctx.beginPath(); ctx.moveTo(padL, lv.y); ctx.lineTo(w - padR, lv.y); ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle = lv.color;
@@ -496,6 +523,38 @@
       });
     }
 
+    // Crosshair (TradingView-like)
+    if (hoverPos && hoverPos.x >= padL && hoverPos.x <= w - padR && hoverPos.y >= padT && hoverPos.y <= padT + plotH) {
+      const idx = Math.max(0, Math.min(slice.length - 1, Math.floor((hoverPos.x - padL) / stepX)));
+      const cx = padL + (idx + 0.5) * stepX;
+      const cy = hoverPos.y;
+      ctx.save();
+      ctx.strokeStyle = isLight ? "rgba(15,23,42,.35)" : "rgba(228,228,231,.35)";
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + plotH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(padL, cy); ctx.lineTo(w - padR, cy); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const hp = pOf(cy);
+      ctx.fillStyle = isLight ? "#0f172a" : "#e4e4e7";
+      ctx.fillRect(w - padR + 1, cy - 9, padR - 2, 18);
+      ctx.fillStyle = isLight ? "#f8fafc" : "#09090b";
+      ctx.font = "bold 10px ui-monospace,monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(hp.toFixed(2), w - padR + 5, cy + 3.5);
+
+      const d = new Date(slice[idx].time * 1000);
+      const tLbl = d.toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" });
+      ctx.fillStyle = isLight ? "#0f172a" : "#e4e4e7";
+      ctx.fillRect(cx - 22, h - 18, 44, 16);
+      ctx.fillStyle = isLight ? "#f8fafc" : "#09090b";
+      ctx.textAlign = "center";
+      ctx.fillText(tLbl, cx, h - 7);
+      ctx.restore();
+    }
+
+    // Time labels
     ctx.fillStyle = isLight ? "#475569" : "#9ca3af";
     ctx.font = "10px ui-monospace,monospace";
     ctx.textAlign = "center";
@@ -510,8 +569,8 @@
   function buildFallback(symbol, interval) {
     const step = TF_SEC[interval] || 300;
     const now = Math.floor(Date.now() / 1000);
-    const base = symbol === "BTCUSD" ? 96400 : 3551.2;
-    const amp = symbol === "BTCUSD" ? 180 : 3.2;
+    const base = symbol === "BTCUSD" ? 49196 : 3551.2;
+    const amp = symbol === "BTCUSD" ? 140 : 3.2;
     let p = base;
     return Array.from({ length: 120 }, (_, i) => {
       const time = now - (119 - i) * step;
