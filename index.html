@@ -326,15 +326,16 @@
     const h = Math.max(240, host.clientHeight || Math.round(window.innerHeight * 0.52));
     chart = LightweightCharts.createChart(host, {
       width: w, height: h,
-      layout: { background: { color: isLight ? "#f8fafc" : "#12151c" }, textColor: isLight ? "#09090b" : "#9ca3af" },
-      grid: { vertLines: { color: isLight ? "#e2e8f0" : "#1e2430" }, horzLines: { color: isLight ? "#e2e8f0" : "#1e2430" } },
-      rightPriceScale: { borderColor: isLight ? "#cbd5e1" : "#2a303c" },
-      timeScale: { borderColor: isLight ? "#cbd5e1" : "#2a303c", timeVisible: true, rightOffset: 10 }
+      layout: { background: { color: isLight ? "#f8fafc" : "#0b0d11" }, textColor: isLight ? "#09090b" : "#a1a1aa" },
+      grid: { vertLines: { color: isLight ? "#e2e8f0" : "#181b22" }, horzLines: { color: isLight ? "#e2e8f0" : "#181b22" } },
+      rightPriceScale: { borderColor: isLight ? "#cbd5e1" : "#27272a", scaleMargins: { top: 0.14, bottom: 0.16 } },
+      timeScale: { borderColor: isLight ? "#cbd5e1" : "#27272a", timeVisible: true, rightOffset: 18, barSpacing: 8, minBarSpacing: 5 }
     });
     series = chart.addCandlestickSeries({
-      upColor: "#f4f4f5", downColor: "#52525b",
-      borderUpColor: "#f4f4f5", borderDownColor: "#52525b",
-      wickUpColor: "#d4d4d8", wickDownColor: "#71717a"
+      upColor: "#e4e4e7", downColor: "#27272a",
+      borderUpColor: "#d4d4d8", borderDownColor: "#71717a",
+      wickUpColor: "#e4e4e7", wickDownColor: "#a1a1aa",
+      borderVisible: true, wickVisible: true
     });
   }
 
@@ -348,14 +349,14 @@
     clearPriceLines();
     if (!series || !showLines || !state.order) return;
     const defs = [
-      { price: state.sl, color: "#71717a", title: "SL", style: LightweightCharts.LineStyle.Dashed },
-      { price: state.order, color: "#f4f4f5", title: "PEND", style: LightweightCharts.LineStyle.Solid },
-      { price: state.tp1, color: "#d4d4d8", title: "TP1", style: LightweightCharts.LineStyle.Dashed },
-      { price: state.tp2, color: "#a1a1aa", title: "TP2", style: LightweightCharts.LineStyle.Dotted },
-      { price: state.tp3, color: "#71717a", title: "TP3", style: LightweightCharts.LineStyle.Dotted }
+      { price: state.sl, color: "#71717a", title: "SL", style: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true },
+      { price: state.order, color: "#f4f4f5", title: "PEND", style: LightweightCharts.LineStyle.Solid, axisLabelVisible: true },
+      { price: state.tp1, color: "#d4d4d8", title: "TP1", style: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true },
+      { price: state.tp2, color: "#a1a1aa", title: "TP2", style: LightweightCharts.LineStyle.Dotted, axisLabelVisible: false },
+      { price: state.tp3, color: "#52525b", title: "TP3", style: LightweightCharts.LineStyle.Dotted, axisLabelVisible: false }
     ];
     priceLines = defs.map((d) => series.createPriceLine({
-      price: d.price, color: d.color, lineWidth: 2, lineStyle: d.style, axisLabelVisible: true, title: d.title
+      price: d.price, color: d.color, lineWidth: 1.5, lineStyle: d.style, axisLabelVisible: d.axisLabelVisible, title: d.title
     }));
   }
 
