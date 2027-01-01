@@ -1,151 +1,555 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CentGuard-XAUBTC</title>
-
-  <!-- Favicon & Shortcut HP menggunakan hashtea-01.png di root repo -->
-  <link rel="icon" type="image/png" sizes="32x32" href="./hashteak-01.png?v=2" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./hashteak-01.png?v=2" />
-  <link rel="apple-touch-icon" sizes="512x512" href="./hashteak-01.png?v=2" />
-  <meta name="theme-color" content="#09090b" />
-
-  <style>
-    :root {
-      --bg: #09090b;
-      --panel: #111114;
-      --border: #27272a;
-      --text: #f4f4f5;
-      --muted: #a1a1aa;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    html,
-    body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    }
-
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 8px 12px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      overflow-x: auto;
-      white-space: nowrap;
-    }
-
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .brand-logo-wrap {
-      width: 26px;
-      height: 26px;
-      border-radius: 6px;
-      background: #f4f4f5;
-      border: 1px solid #52525b;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-
-    .brand-logo {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
-    }
-
-    .brand-title {
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-      color: var(--text);
-    }
-
-    .toolbar {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .btn {
-      background: #18181b;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 5px 9px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-
-    .btn:hover {
-      border-color: #52525b;
-    }
-
-    .workspace {
-      height: calc(100% - 45px);
-      display: grid;
-      grid-template-columns: 1fr;
-    }
-
-    .chart-stage {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      background: var(--bg);
-    }
-
-    #chartCanvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0c0e12" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<link rel="icon" type="image/png" sizes="32x32" href="./hashteak-01.png?v=3" />
+<link rel="icon" type="image/png" sizes="192x192" href="./hashteak-01.png?v=3" />
+<link rel="apple-touch-icon" sizes="512x512" href="./hashteak-01.png?v=3" />
+<link id="pwaManifest" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22CentGuard-XAUBTC%22%2C%22short_name%22%3A%22CentGuard%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230c0e12%22%2C%22theme_color%22%3A%22%230c0e12%22%7D" />
+<title>CentGuard-XAUBTC</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+  :root, [data-theme="dark"] {
+    --bg:#0c0e12; --panel:#14171d; --panel-2:#1d2129; --border:#2e3440;
+    --text:#e6e8ec; --muted:#9aa1ad; --accent:#3f4654; --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b; --info:#38bdf8;
+  }
+  [data-theme="light"] {
+    --bg:#e5e7eb; --panel:#f8fafc; --panel-2:#eef2f6; --border:#cbd5e1;
+    --text:#0f172a; --muted:#475569; --accent:#334155; --ok:#16a34a; --bad:#dc2626; --warn:#d97706; --info:#0284c7;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); }
+  .wrap { max-width:1080px; height:100dvh; margin:0 auto; padding:8px; display:flex; flex-direction:column; gap:8px; overflow-y:auto; }
+  .bar {
+    display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between;
+    background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:7px 9px;
+  }
+  .group { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+  .brand-logo-wrap {
+    width:24px; height:24px; border-radius:6px; background:#f4f4f5; border:1px solid #52525b;
+    display:inline-flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0;
+  }
+  .brand-logo { width:100%; height:100%; object-fit:contain; display:block; }
+  select, button, input {
+    background:var(--panel-2); color:var(--text); border:1px solid var(--border);
+    border-radius:8px; padding:6px 9px; font-size:0.8rem; font-weight:600;
+  }
+  button { cursor:pointer; }
+  button.active { background:var(--accent); color:#f8fafc; border-color:#6b7280; }
+  .view-tabs { display:flex; gap:6px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  .chart-box {
+    width:100%; flex:1 1 auto; min-height:280px;
+    border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--panel);
+    touch-action:pan-y;
+  }
+  .chart-box.hidden-view { display:none; }
+  .boxes { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .risk-drawer { display:none; gap:8px; }
+  .risk-drawer.show { display:grid; }
+  @media (max-width:680px) {
+    .boxes { grid-template-columns:repeat(2,1fr); }
+    .chart-box { height:46dvh; min-height:240px; max-height:460px; }
+  }
+  .box { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:9px 11px; }
+  .box small { display:block; color:var(--muted); font-size:0.7rem; text-transform:uppercase; }
+  .box strong { display:block; margin-top:2px; font-size:1rem; font-family:ui-monospace,monospace; font-variant-numeric:tabular-nums; }
+  .tag { display:inline-block; margin-top:4px; padding:2px 7px; border-radius:999px; font-size:0.68rem; font-weight:700; }
+  .tag.bad { color:#fca5a5; background:rgba(239,68,68,.16); }
+  .tag.ok { color:#86efac; background:rgba(34,197,94,.16); }
+  .tag.warn { color:#fcd34d; background:rgba(245,158,11,.16); }
+  .tag.info { color:#7dd3fc; background:rgba(56,189,248,.16); }
+  .foot {
+    display:grid; gap:10px;
+    background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px 12px;
+    font-size:0.8rem; font-family:ui-monospace,monospace;
+  }
+  .foot-summary { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  @media (max-width:680px) { .foot-summary { grid-template-columns:repeat(2,1fr); } }
+  .foot-card { background:var(--panel-2); border:1px solid var(--border); border-radius:8px; padding:7px 9px; }
+  .foot-card small { display:block; color:var(--muted); font-family:system-ui,sans-serif; font-size:0.68rem; text-transform:uppercase; }
+  .foot-card strong { display:block; margin-top:2px; font-size:0.95rem; }
+  .foot-meta { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between; color:var(--muted); font-family:system-ui,sans-serif; font-size:0.74rem; }
+  .foot-inputs { display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:8px; align-items:end; }
+  .field { display:grid; gap:3px; }
+  .field label { color:var(--muted); font-family:system-ui,sans-serif; font-size:0.7rem; }
+  .foot input { width:100%; padding:6px 8px; }
+  .foot-actions { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:flex-end; }
+  .muted { color:var(--muted); font-family:system-ui,sans-serif; font-size:0.74rem; }
+  .ss-panel {
+    display:none; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;
+    background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:8px 10px;
+  }
+  .ss-panel.show { display:flex; }
+  .ss-thumb { width:84px; height:54px; object-fit:cover; border-radius:6px; border:1px solid var(--border); background:var(--panel-2); }
+  .ss-fields { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .ss-fields input { width:105px; padding:5px 7px; font-size:0.78rem; }
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-logo-wrap">
-        <img src="./hashteak-01.png?v=2" alt="CentGuard-XAUBTC" class="brand-logo" />
-      </span>
-      <span class="brand-title">CentGuard-XAUBTC</span>
+<div class="wrap">
+  <div class="bar">
+    <div class="group" style="width:100%; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:5px; margin-bottom:2px;">
+      <div class="group" style="gap:6px;">
+        <span class="brand-logo-wrap"><img src="./hashteak-01.png?v=3" alt="CentGuard-XAUBTC" class="brand-logo" /></span>
+        <span style="font-size:0.82rem; font-weight:800; letter-spacing:0.02em;">CentGuard-XAUBTC</span>
+        <span id="statusPill" class="tag info" style="margin:0;">SS-Only • 10% Eq</span>
+      </div>
+      <div class="group" style="gap:4px;">
+        <button type="button" id="installBtn" style="display:none; padding:4px 8px; font-size:0.74rem;">Instal</button>
+      </div>
+    </div>
+    <div class="group">
+      <input type="hidden" id="symbolSelect" value="XAUUSD" />
+      <div class="group" id="pairGroup">
+        <button type="button" data-symbol="XAUUSD" class="active">XAU</button>
+        <button type="button" data-symbol="BTCUSD">BTC</button>
+      </div>
+      <div class="group" id="tfGroup">
+        <button type="button" data-tf="M5" class="active">M5</button>
+        <button type="button" data-tf="M15">M15</button>
+        <button type="button" data-tf="M30">M30</button>
+        <button type="button" data-tf="H1">H1</button>
+      </div>
+    </div>
+    <div class="group">
+      <button type="button" id="ssBtn">Import SS</button>
+      <input type="file" id="ssFile" accept="image/*" multiple style="display:none;" />
+      <button type="button" id="linesBtn" class="active">Garis</button>
+      <button type="button" id="anchorMt5Btn">Anchor</button>
+      <button type="button" id="ssOnlyBtn" class="active" title="Kunci input dari SS saja">SS-Only</button>
+      <button type="button" id="runBtn">Update</button>
+      <button type="button" id="copyBtn">Salin</button>
+      <button type="button" id="themeBtn">☾</button>
+    </div>
+  </div>
+
+  <div class="ss-panel" id="ssPanel">
+    <div class="group">
+      <div id="ssThumbs" class="group" style="gap:4px;"><img id="ssThumb" class="ss-thumb" alt="Preview SS MT5" /></div>
+      <div>
+        <div style="font-size:0.78rem; font-weight:700;">Auto-Baca SS MT5 (Full SS OCR — Cek Ulang Sebelum Order)</div>
+        <div class="muted" id="ssStatus">Pilih screenshot MT5 untuk membaca Bid, Ask, dan Spread.</div>
+      </div>
+    </div>
+    <div class="ss-fields">
+      <input type="number" id="ssBidInput" placeholder="Bid" step="0.01" />
+      <input type="number" id="ssAskInput" placeholder="Ask" step="0.01" />
+      <input type="number" id="ssPtsInput" placeholder="Pts (mis. 640)" step="1" min="0" />
+      <input type="number" id="ssSpreadInput" placeholder="Spread" step="0.01" />
+      <input type="number" id="ssEquityInput" placeholder="Equity (cent)" step="100000" />
+      <button type="button" id="ssApplyBtn">Terapkan</button>
+      <button type="button" id="ssCloseBtn">Tutup</button>
+      <button type="button" id="ssClearBtn">Hapus</button>
+    </div>
+  </div>
+
+  <div class="view-tabs">
+    <div class="group" id="viewGroup">
+      <button type="button" data-view="chart" class="active">Chart</button>
+      <button type="button" data-view="order">Order</button>
+    </div>
+    <button type="button" id="riskDrawerBtn">Risiko</button>
+  </div>
+  <div class="chart-box" id="chartHost"></div>
+
+  <div class="boxes">
+    <div class="box"><small>Sinyal (Pending)</small><strong id="signalVal">-</strong><span class="tag bad" id="gateTag">TAHAN</span></div>
+    <div class="box"><small>Harga Order</small><strong id="orderVal">-</strong></div>
+    <div class="box"><small>SL</small><strong id="slVal">-</strong></div>
+    <div class="box"><small>TP (1 / 2 / 3)</small><strong id="tpVal">-</strong></div>
+  </div>
+
+  <div class="foot">
+    <div class="foot-summary">
+      <div class="foot-card"><small>Lot Cent (Pakai Min)</small><strong id="lotVal">0.00</strong><span class="tag info" id="tierTag">STOP 0.00x</span></div>
+      <div class="foot-card"><small>Saran Aman (SL)</small><strong id="saranLotVal">0.00</strong><span class="muted">Plafon Cap</span></div>
+      <div class="foot-card"><small>Est. Rugi di SL (Cent)</small><strong id="lossVal">0 cent</strong><span class="muted" id="budgetWarn">Budget 2.500.000 cent</span></div>
+      <div class="foot-card"><small>Sisa Buffer (Cent)</small><strong id="bufVal">5.000.000 cent</strong><span class="muted" id="spreadWarn">Spread OK</span></div>
     </div>
 
-    <div class="toolbar">
-      <button class="btn" type="button" data-pair="XAU">XAU</button>
-      <button class="btn" type="button" data-pair="BTC">BTC</button>
-      <button class="btn" type="button" id="btnImportSS">Import SS</button>
-      <button class="btn" type="button" id="btnRisk">Risiko</button>
+    <div class="foot-inputs">
+      <div class="field"><label>Bid (MT5)</label><input type="number" id="mt5RefInput" placeholder="Bid" step="0.01" /></div>
+      <div class="field"><label>Ask (MT5)</label><input type="number" id="mt5AskInput" placeholder="Ask" step="0.01" /></div>
+      <div class="field"><label>Spread</label><input type="number" id="spreadInput" value="0.20" step="0.05" /></div>
+      <div class="field"><label>Float(Cent)</label><input type="number" id="floatCentInput" value="0" step="100000" /></div>
     </div>
-  </header>
 
-  <main class="workspace">
-    <section class="chart-stage">
-      <canvas id="chartCanvas"></canvas>
-    </section>
-  </main>
+    <div class="risk-drawer" id="riskDrawer">
+      <div class="foot-inputs">
+        <div class="field"><label>Equity(Cent)</label><input type="number" id="equityCentInput" value="50000000" step="1000000" min="1000" /></div>
+        <div class="field"><label>MaxLot</label><input type="number" id="maxLotInput" value="1.00" step="0.05" min="0.01" /></div>
+        <div class="field"><label>Cent/Pt</label><input type="number" id="centPerPtInput" value="185.17" step="1000" min="1" /></div>
+      </div>
+      <div class="foot-meta">
+        <span id="metaLabel">Menunggu...</span>
+        <div class="foot-actions">
+          <button type="button" id="lossBtn">+Loss</button>
+          <button type="button" id="resetLossBtn">Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
-  <script>
-    // Tempelkan kode logika chart / SS-Only / Risiko v3.37 kamu di sini.
-    // Pastikan nama file di root repo tetap persis: hashtea-01.png
-  </script>
+<script>
+(() => {
+  const TF_SEC = { M5: 300, M15: 900, M30: 1800, H1: 3600 };
+  const PROXY = "https://analisa-proxy.qc-8a2.workers.dev/api/market";
+  const CENT_PER_IDR = 100;
+  const DAILY_LIMIT_IDR = 50000;
+  const SPLIT = 2;
+  const STORE_KEY = "lwc_v337_state";
+  const $ = (id) => document.getElementById(id);
+
+  function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function loadSaved() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+      const lossCount = s.day === todayKey() ? Number(s.lossCount || 0) : 0;
+      return {
+        lossCount: Math.max(0, Math.min(SPLIT, lossCount)),
+        spread: Number.isFinite(Number(s.spread)) ? Number(s.spread) : 0.20,
+        equityCent: Number.isFinite(Number(s.equityCent)) && Number(s.equityCent) > 0 ? Number(s.equityCent) : 50000000,
+        maxLot: Number.isFinite(Number(s.maxLot)) && Number(s.maxLot) > 0 ? Number(s.maxLot) : 1.00,
+        floatingCent: Number.isFinite(Number(s.floatingCent)) ? Number(s.floatingCent) : 0,
+        centPerPt: Number.isFinite(Number(s.centPerPt)) && Number(s.centPerPt) > 0 ? Number(s.centPerPt) : 185.17,
+        theme: s.theme === "light" ? "light" : "dark"
+      };
+    } catch (_) {
+      return { lossCount: 0, spread: 0.20, equityCent: 50000000, maxLot: 1.00, floatingCent: 0, centPerPt: 185.17, theme: "dark" };
+    }
+  }
+
+  const saved = loadSaved();
+  document.documentElement.setAttribute("data-theme", saved.theme);
+  $("spreadInput").value = saved.spread;
+  $("equityCentInput").value = saved.equityCent;
+  $("maxLotInput").value = saved.maxLot;
+  $("floatCentInput").value = saved.floatingCent;
+  $("centPerPtInput").value = saved.centPerPt;
+  $("themeBtn").textContent = saved.theme === "light" ? "☀" : "☾";
+
+  let tf = "M5", lossCount = saved.lossCount, showLines = true, ssConfirmed = false, ssOnlyMode = true, viewMode = "chart";
+  let chart = null, series = null, priceLines = [], lastRows = [], lastSource = "Fallback";
+  let state = { side: "SELL LIMIT", order: 0, sl: 0, tp1: 0, tp2: 0, tp3: 0, lot: "0.00", saran: "0.00", tier: "STOP 0.00x" };
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        day: todayKey(),
+        lossCount,
+        spread: Number($("spreadInput").value) || 0.20,
+        equityCent: Math.max(1000, Number($("equityCentInput").value) || 50000000),
+        maxLot: Math.max(0.01, Number($("maxLotInput").value) || 1.00),
+        floatingCent: Number.isFinite(Number($("floatCentInput").value)) ? Number($("floatCentInput").value) : 0,
+        centPerPt: Math.max(1, Number($("centPerPtInput").value) || 185.17),
+        theme: document.documentElement.getAttribute("data-theme")
+      }));
+    } catch (_) {}
+  }
+
+  function applySsOnlyLock() {
+    ["mt5RefInput", "mt5AskInput", "spreadInput", "floatCentInput"].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.readOnly = ssOnlyMode;
+      el.style.opacity = ssOnlyMode ? "0.75" : "1";
+    });
+    $("ssOnlyBtn").textContent = ssOnlyMode ? "SS-Only" : "Manual";
+    $("ssOnlyBtn").classList.toggle("active", ssOnlyMode);
+  }
+  applySsOnlyLock();
+
+  function initChart() {
+    const host = $("chartHost");
+    if (typeof LightweightCharts === "undefined") {
+      host.innerHTML = '<div class="muted" style="padding:14px;">Lightweight Charts gagal dimuat. Klik <b>Update</b> atau cek koneksi.</div>';
+      return;
+    }
+    if (chart) { try { chart.remove(); } catch (_) {} chart = null; series = null; priceLines = []; }
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    const w = Math.max(280, host.clientWidth || 360);
+    const h = Math.max(240, host.clientHeight || Math.round(window.innerHeight * 0.55));
+    chart = LightweightCharts.createChart(host, {
+      width: w, height: h,
+      layout: { background: { color: isLight ? "#f8fafc" : "#14171d" }, textColor: isLight ? "#0f172a" : "#9aa1ad" },
+      grid: { vertLines: { color: isLight ? "#e2e8f0" : "#1f242e" }, horzLines: { color: isLight ? "#e2e8f0" : "#1f242e" } },
+      rightPriceScale: { borderColor: isLight ? "#cbd5e1" : "#2e3440" },
+      timeScale: { borderColor: isLight ? "#cbd5e1" : "#2e3440", timeVisible: true, rightOffset: 10 }
+    });
+    series = chart.addCandlestickSeries({
+      upColor: "#22c55e", downColor: "#ef4444",
+      borderUpColor: "#22c55e", borderDownColor: "#ef4444",
+      wickUpColor: "#22c55e", wickDownColor: "#ef4444"
+    });
+  }
+
+  function clearPriceLines() {
+    if (!series) return;
+    priceLines.forEach((pl) => { try { series.removePriceLine(pl); } catch (_) {} });
+    priceLines = [];
+  }
+
+  function drawPriceLines() {
+    clearPriceLines();
+    if (!series || !showLines || !state.order) return;
+    const defs = [
+      { price: state.sl, color: "#ef4444", title: "SL", style: LightweightCharts.LineStyle.Dashed },
+      { price: state.order, color: "#3b82f6", title: "PEND", style: LightweightCharts.LineStyle.Solid },
+      { price: state.tp1, color: "#22c55e", title: "TP1", style: LightweightCharts.LineStyle.Dashed },
+      { price: state.tp2, color: "#16a34a", title: "TP2", style: LightweightCharts.LineStyle.Dotted },
+      { price: state.tp3, color: "#15803d", title: "TP3", style: LightweightCharts.LineStyle.Dotted }
+    ];
+    priceLines = defs.map((d) => series.createPriceLine({
+      price: d.price, color: d.color, lineWidth: 2, lineStyle: d.style, axisLabelVisible: true, title: d.title
+    }));
+  }
+
+  function buildFallback(symbol, interval) {
+    const step = TF_SEC[interval] || 300;
+    const now = Math.floor(Date.now() / 1000);
+    const base = symbol === "BTCUSD" ? 96400 : 3551.2;
+    const amp = symbol === "BTCUSD" ? 180 : 3.2;
+    let p = base;
+    return Array.from({ length: 120 }, (_, i) => {
+      const time = now - (119 - i) * step;
+      const open = p;
+      const close = Math.max(1, open + Math.sin(i / 5) * amp * 0.25 + (Math.random() - 0.52) * amp * 0.65);
+      const wick = Math.abs(Math.random()) * amp * 0.35 + 0.35;
+      p = close;
+      return { time, open, high: Math.max(open, close) + wick, low: Math.min(open, close) - wick, close };
+    });
+  }
+
+  async function fetchBars(symbol, interval) {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 4500);
+    try {
+      const r = await fetch(`${PROXY}?symbol=${encodeURIComponent(symbol)}&tfs=${encodeURIComponent(interval)}`, { signal: ac.signal });
+      if (r.ok) {
+        const j = await r.json();
+        const vals = (j?.timeframes?.[interval] || Object.values(j?.timeframes || {})[0])?.values;
+        if (Array.isArray(vals) && vals.length > 20) {
+          const step = TF_SEC[interval] || 300;
+          const now = Math.floor(Date.now() / 1000);
+          const rows = vals.slice(-120).map((v, idx) => {
+            const parsed = Date.parse(v.datetime || "");
+            const time = Number.isFinite(parsed) ? Math.floor(parsed / 1000) : now - (119 - idx) * step;
+            const close = Number(v.close), open = Number(v.open ?? close);
+            return { time, open, high: Number(v.high ?? Math.max(open, close)), low: Number(v.low ?? Math.min(open, close)), close };
+          }).filter((x) => Number.isFinite(x.close)).sort((a, b) => a.time - b.time);
+          if (rows.length > 20) return { rows, source: "Proxy", isFallback: false };
+        }
+      }
+    } catch (_) {} finally { clearTimeout(timer); }
+    return { rows: buildFallback(symbol, interval), source: "Fallback (Terkunci)", isFallback: true };
+  }
+
+  function calcEMAArray(arr, p) {
+    const k = 2 / (p + 1), out = [arr[0]];
+    for (let i = 1; i < arr.length; i++) out.push(arr[i] * k + out[i - 1] * (1 - k));
+    return out;
+  }
+
+  function calcStrength(closes, ema20, ema50, slDist, spread, isFallback) {
+    if (isFallback || lossCount >= SPLIT) return { tier: "STOP", mult: 0 };
+    if (spread / Math.max(0.1, slDist) > 0.15) return { tier: "STOP", mult: 0 };
+    const last = closes.at(-1), prev = closes.at(-2) ?? last;
+    const gapRatio = Math.abs(ema20 - ema50) / Math.max(0.1, last);
+    const momentumOk = (ema20 <= ema50 && last <= prev) || (ema20 > ema50 && last >= prev);
+    if (gapRatio >= 0.0012 && momentumOk) return { tier: "KUAT", mult: 1.25 };
+    if (gapRatio < 0.0004 || !momentumOk) return { tier: "RAGU", mult: 0.5 };
+    return { tier: "NORMAL", mult: 1.0 };
+  }
+
+  function computeLevelsAndGuardrail(rows, isFallback) {
+    const symbol = $("symbolSelect").value;
+    const closes = rows.map((r) => r.close);
+    const ema20 = calcEMAArray(closes, 20).at(-1);
+    const ema50 = calcEMAArray(closes, 50).at(-1);
+    const isSell = ema20 <= ema50;
+    const bidVal = Number($("mt5RefInput").value), askVal = Number($("mt5AskInput").value);
+    const hasBid = Number.isFinite(bidVal) && bidVal > 0, hasAsk = Number.isFinite(askVal) && askVal > 0;
+    const rawSpread = Number($("spreadInput").value);
+    const spread = Math.max(0.01, Number.isFinite(rawSpread) && rawSpread > 0 ? rawSpread : 0.20);
+    const fallbackClose = closes.at(-1);
+    const effectiveBid = hasBid ? bidVal : (hasAsk ? askVal - spread : fallbackClose);
+    const effectiveAsk = hasAsk ? askVal : (hasBid ? bidVal + spread : fallbackClose + spread);
+    const last = isSell ? effectiveBid : effectiveAsk;
+    const slDist = symbol === "BTCUSD" ? 420 : 3.2, off = symbol === "BTCUSD" ? 110 : 1.1;
+    const order = Number((isSell ? last + off : last - off).toFixed(2));
+    const sl = Number((isSell ? order + slDist : order - slDist).toFixed(2));
+    const tp1 = Number((isSell ? order - slDist * 1.8 : order + slDist * 1.8).toFixed(2));
+    const tp2 = Number((isSell ? order - slDist * 3.4 : order + slDist * 3.4).toFixed(2));
+    const tp3 = Number((isSell ? order - slDist * 5.0 : order + slDist * 5.0).toFixed(2));
+    const maxLot = Math.max(0.01, Number($("maxLotInput").value) || 0.50);
+    const centPerPt = Math.max(1, Number($("centPerPtInput").value) || 185.17);
+    const strength = calcStrength(closes, ema20, ema50, slDist, spread, isFallback);
+    const canOrder = !isFallback && spread <= slDist * 0.15 && lossCount < SPLIT && (!ssOnlyMode || ssConfirmed) && strength.mult > 0;
+    const slPts = Math.max(0.1, Math.abs(sl - order));
+    const equityCent = Math.max(1000, Number($("equityCentInput").value) || 50000000);
+    const floatingCent = Number.isFinite(Number($("floatCentInput").value)) ? Number($("floatCentInput").value) : 0;
+    const remDailyIdr = Math.max(0, DAILY_LIMIT_IDR - (floatingCent < 0 ? Math.abs(floatingCent) / CENT_PER_IDR : 0));
+    const remTrades = Math.max(0, SPLIT - lossCount);
+    const maxTradeRiskCent = remTrades > 0 ? Math.min(Math.max(0, equityCent + (floatingCent < 0 ? floatingCent : 0)) * 0.10, remDailyIdr * CENT_PER_IDR) : 0;
+    const baseLot = maxTradeRiskCent > 0 ? maxTradeRiskCent / (slPts * centPerPt) : 0;
+    const cappedLot = Math.min(canOrder ? baseLot * strength.mult : 0, baseLot > 0 ? baseLot * 1.25 : 0, maxLot);
+    const lotNum = canOrder && cappedLot >= 0.01 ? Math.floor(cappedLot * 100) / 100 : 0;
+    const lotStr = lotNum.toFixed(2);
+    const saranNum = remTrades > 0 && slPts > 0 ? Math.floor(Math.min(maxLot, maxTradeRiskCent / (slPts * centPerPt)) * 100) / 100 : 0;
+    const ptFactor = symbol === "BTCUSD" ? 100 : 1;
+    const estLossCent = Math.round(lotNum * slPts * ptFactor * centPerPt);
+    const side = isSell ? "SELL LIMIT" : "BUY LIMIT";
+    const tierLabel = canOrder ? `${strength.tier} ${strength.mult.toFixed(2)}x` : "STOP 0.00x";
+    state = { side, order, sl, tp1, tp2, tp3, lot: lotStr, saran: saranNum.toFixed(2), tier: tierLabel };
+    $("signalVal").textContent = side;
+    $("orderVal").textContent = order.toFixed(2);
+    $("slVal").textContent = sl.toFixed(2);
+    $("tpVal").textContent = `${tp1.toFixed(2)} / ${tp2.toFixed(2)} / ${tp3.toFixed(2)}`;
+    $("lotVal").textContent = lotStr;
+    $("saranLotVal").textContent = saranNum.toFixed(2);
+    $("lossVal").textContent = estLossCent.toLocaleString("id-ID") + " cent";
+    $("bufVal").textContent = Math.round(remDailyIdr * CENT_PER_IDR).toLocaleString("id-ID") + " cent";
+    $("tierTag").textContent = tierLabel;
+    $("tierTag").className = "tag " + (!canOrder ? "bad" : strength.tier === "KUAT" ? "ok" : "info");
+    const tag = $("gateTag");
+    if (lossCount >= SPLIT) { tag.textContent = "STOP HARIAN"; tag.className = "tag bad"; }
+    else if (isFallback) { tag.textContent = "TAHAN (FALLBACK)"; tag.className = "tag warn"; }
+    else if (ssOnlyMode && !ssConfirmed) { tag.textContent = "WAJIB IMPORT SS"; tag.className = "tag warn"; }
+    else if (canOrder) { tag.textContent = "SIAP (SS OK)"; tag.className = "tag ok"; }
+    else { tag.textContent = "TAHAN (SPREAD)"; tag.className = "tag bad"; }
+    $("metaLabel").textContent = `${new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} WIB • ${lastSource} • Loss ${lossCount}/${SPLIT}`;
+    drawPriceLines();
+  }
+
+  function applyViewMode() {
+    const host = $("chartHost");
+    const boxes = document.querySelector(".boxes");
+    const foot = document.querySelector(".foot");
+    const isChart = viewMode === "chart";
+    host.classList.toggle("hidden-view", !isChart);
+    host.style.display = isChart ? "block" : "none";
+    if (boxes) boxes.style.display = isChart ? "none" : "grid";
+    if (foot) foot.style.display = isChart ? "none" : "grid";
+    document.querySelectorAll("#viewGroup button").forEach((b) => b.classList.toggle("active", b.dataset.view === viewMode));
+    if (isChart && chart && series && lastRows.length) {
+      requestAnimationFrame(() => {
+        chart.applyOptions({ width: Math.max(280, host.clientWidth || 360), height: Math.max(240, host.clientHeight || 300) });
+        chart.timeScale().fitContent();
+        drawPriceLines();
+      });
+    }
+  }
+
+  async function analyze(forceFetch = true) {
+    if (!chart || !series) initChart();
+    const symbol = $("symbolSelect").value;
+    let isFallback = lastSource.includes("Fallback");
+    if (forceFetch || !lastRows.length) {
+      const res = await fetchBars(symbol, tf);
+      lastRows = res.rows;
+      lastSource = res.source;
+      isFallback = res.isFallback;
+      initChart();
+      if (series && lastRows.length) {
+        series.setData(lastRows);
+        chart.timeScale().fitContent();
+      }
+    }
+    computeLevelsAndGuardrail(lastRows, isFallback);
+  }
+
+  $("ssBtn").addEventListener("click", () => { $("ssPanel").classList.add("show"); $("ssFile").click(); });
+  $("ssCloseBtn").addEventListener("click", () => $("ssPanel").classList.remove("show"));
+  $("ssClearBtn").addEventListener("click", () => {
+    ["ssBidInput", "ssAskInput", "ssPtsInput", "ssSpreadInput", "ssEquityInput"].forEach((id) => { $(id).value = ""; });
+    ssConfirmed = false;
+    $("ssStatus").textContent = "Pilih screenshot MT5 untuk membaca Bid, Ask, dan Spread.";
+    analyze(false);
+  });
+  $("ssApplyBtn").addEventListener("click", () => {
+    const bid = Number($("ssBidInput").value), ask = Number($("ssAskInput").value), eq = Number($("ssEquityInput").value);
+    let sp = Number($("ssSpreadInput").value);
+    if (Number.isFinite(eq) && eq >= 1000) $("equityCentInput").value = Math.round(eq);
+    if (Number.isFinite(bid) && bid > 0) $("mt5RefInput").value = bid.toFixed(2);
+    if (Number.isFinite(ask) && ask > 0) $("mt5AskInput").value = ask.toFixed(2);
+    if (Number.isFinite(bid) && bid > 0 && Number.isFinite(ask) && ask >= bid) sp = Number((ask - bid).toFixed(2));
+    if (Number.isFinite(sp) && sp > 0) $("spreadInput").value = sp.toFixed(2);
+    ssConfirmed = true;
+    saveState();
+    analyze(false);
+  });
+  $("ssFile").addEventListener("change", async (e) => {
+    const files = Array.from(e.target.files || []).slice(0, 3);
+    if (!files.length || typeof Tesseract === "undefined") return;
+    $("ssPanel").classList.add("show");
+    $("ssStatus").textContent = "Membaca screenshot MT5 (OCR)...";
+    try {
+      const res = await Tesseract.recognize(files[0], "eng");
+      const nums = (res?.data?.text || "").match(/\d{3,6}(?:\.\d{1,2})?/g) || [];
+      if (nums.length >= 2) {
+        $("ssBidInput").value = Number(nums[0]).toFixed(2);
+        $("ssAskInput").value = Number(nums[1]).toFixed(2);
+      }
+      $("ssStatus").textContent = "OCR selesai. Cek angka lalu klik Terapkan.";
+    } catch (_) {
+      $("ssStatus").textContent = "OCR gagal. Isi Bid/Ask manual lalu klik Terapkan.";
+    }
+  });
+
+  document.querySelectorAll("#pairGroup button").forEach((b) => b.addEventListener("click", () => {
+    $("symbolSelect").value = b.dataset.symbol;
+    document.querySelectorAll("#pairGroup button").forEach((x) => x.classList.toggle("active", x === b));
+    analyze(true);
+  }));
+  document.querySelectorAll("#tfGroup button").forEach((b) => b.addEventListener("click", () => {
+    tf = b.dataset.tf;
+    document.querySelectorAll("#tfGroup button").forEach((x) => x.classList.toggle("active", x === b));
+    analyze(true);
+  }));
+  document.querySelectorAll("#viewGroup button").forEach((b) => b.addEventListener("click", () => {
+    viewMode = b.dataset.view;
+    applyViewMode();
+  }));
+  $("linesBtn").addEventListener("click", () => { showLines = !showLines; $("linesBtn").classList.toggle("active", showLines); drawPriceLines(); });
+  $("anchorMt5Btn").addEventListener("click", () => analyze(false));
+  $("ssOnlyBtn").addEventListener("click", () => { ssOnlyMode = !ssOnlyMode; applySsOnlyLock(); analyze(false); });
+  $("runBtn").addEventListener("click", () => analyze(true));
+  $("riskDrawerBtn").addEventListener("click", () => { const open = $("riskDrawer").classList.toggle("show"); $("riskDrawerBtn").classList.toggle("active", open); });
+  $("lossBtn").addEventListener("click", () => { if (lossCount < SPLIT) lossCount++; saveState(); analyze(false); });
+  $("resetLossBtn").addEventListener("click", () => { lossCount = 0; saveState(); analyze(false); });
+  $("themeBtn").addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", next);
+    $("themeBtn").textContent = next === "light" ? "☀" : "☾";
+    saveState();
+    initChart();
+    if (lastRows.length) { series.setData(lastRows); chart.timeScale().fitContent(); drawPriceLines(); }
+  });
+  $("copyBtn").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(`${state.side} | Order ${state.order} | SL ${state.sl} | TP ${state.tp1}/${state.tp2}/${state.tp3} | Lot ${state.lot} (${state.tier})`);
+      $("copyBtn").textContent = "OK";
+      setTimeout(() => { $("copyBtn").textContent = "Salin"; }, 1200);
+    } catch (_) {}
+  });
+  window.addEventListener("resize", () => {
+    if (!chart || !series) return;
+    const host = $("chartHost");
+    chart.applyOptions({ width: Math.max(280, host.clientWidth || 360), height: Math.max(240, host.clientHeight || 300) });
+  });
+
+  applyViewMode();
+  analyze(true);
+})();
+</script>
 </body>
 </html>
