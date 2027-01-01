@@ -10,24 +10,45 @@
 <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
-  :root { --bg:#0b0d11; --panel:#12151c; --panel-2:#191d26; --border:#2a303c; --text:#f4f4f5; --muted:#9ca3af; --active-bg:#e4e4e7; --active-fg:#09090b; }
+  :root {
+    --bg:#0b0d11; --panel:#12151c; --panel-2:#191d26; --border:#2a303c;
+    --text:#f4f4f5; --muted:#9ca3af; --active-bg:#e4e4e7; --active-fg:#09090b;
+  }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; }
   .wrap { max-width:1080px; height:100dvh; margin:0 auto; padding:6px; display:flex; flex-direction:column; gap:6px; overflow:hidden; }
-  .bar { display:flex; align-items:center; justify-content:space-between; gap:6px; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:6px 8px; overflow-x:auto; white-space:nowrap; }
+  .bar {
+    display:flex; align-items:center; justify-content:space-between; gap:6px;
+    background:var(--panel); border:1px solid var(--border); border-radius:10px;
+    padding:6px 8px; overflow-x:auto; white-space:nowrap; flex-shrink:0;
+  }
   .group { display:inline-flex; align-items:center; gap:4px; }
   .brand { display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; font-weight:800; }
   .logo-box { width:22px; height:22px; border-radius:6px; background:#f4f4f5; padding:2px; display:inline-flex; align-items:center; justify-content:center; }
   .logo-box img { width:100%; height:100%; object-fit:contain; }
-  button, input { background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:7px; padding:5px 8px; font-size:0.74rem; font-weight:600; }
+  button, input {
+    background:var(--panel-2); color:var(--text); border:1px solid var(--border);
+    border-radius:7px; padding:5px 8px; font-size:0.74rem; font-weight:600;
+  }
+  button { cursor:pointer; }
   button.active { background:var(--active-bg); color:var(--active-fg); border-color:var(--active-bg); }
-  .chart-box { flex:1 1 auto; min-height:240px; border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--panel); }
-  .drawer { display:none; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:8px; gap:8px; max-height:46dvh; overflow-y:auto; }
-  .drawer.show { display:grid; }
-  .grid-2 { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; }
-  .card { background:var(--panel-2); border:1px solid var(--border); border-radius:8px; padding:7px 9px; font-family:ui-monospace,monospace; font-size:0.76rem; }
-  .card small { display:block; color:var(--muted); font-family:system-ui,sans-serif; font-size:0.66rem; }
-  .muted { color:var(--muted); font-size:0.72rem; }
+  .chart-box {
+    flex:1 1 auto; min-height:0; width:100%;
+    border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--panel);
+  }
+  .chart-box.hidden { display:none; }
+  .order-view {
+    display:none; flex:1 1 auto; min-height:0; overflow-y:auto;
+    background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px;
+    flex-direction:column; gap:10px;
+  }
+  .order-view.show { display:flex; }
+  .grid-2 { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .card { background:var(--panel-2); border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-family:ui-monospace,monospace; font-size:0.8rem; }
+  .card small { display:block; color:var(--muted); font-family:system-ui,sans-serif; font-size:0.68rem; text-transform:uppercase; }
+  .field { display:grid; gap:3px; }
+  .field label { color:var(--muted); font-size:0.7rem; }
+  .muted { color:var(--muted); font-size:0.74rem; }
 </style>
 </head>
 <body>
@@ -49,9 +70,9 @@
   </header>
 
   <div class="bar">
-    <div class="group">
-      <button type="button" id="viewChartBtn" class="active">Chart</button>
-      <button type="button" id="viewOrderBtn">Order</button>
+    <div class="group" id="viewGroup">
+      <button type="button" data-view="chart" class="active">Chart</button>
+      <button type="button" data-view="order">Order</button>
       <button type="button" id="ssBtn">SS</button>
       <button type="button" id="linesBtn" class="active">Garis</button>
     </div>
@@ -64,25 +85,28 @@
 
   <main class="chart-box" id="chartHost"></main>
 
-  <section class="drawer" id="orderDrawer">
+  <section class="order-view" id="orderView">
     <div class="grid-2">
-      <div class="card"><small>Sinyal</small><strong id="signalVal">-</strong></div>
-      <div class="card"><small>Order / SL</small><strong id="orderSlVal">-</strong></div>
+      <div class="card"><small>Sinyal & Gate</small><strong id="signalVal">-</strong></div>
+      <div class="card"><small>Harga Order / SL</small><strong id="orderSlVal">-</strong></div>
       <div class="card"><small>TP 1 / 2 / 3</small><strong id="tpVal">-</strong></div>
-      <div class="card"><small>Lot / Est. Rugi</small><strong id="lotLossVal">-</strong></div>
+      <div class="card"><small>Lot / Sisa Buffer</small><strong id="lotBufVal">-</strong></div>
     </div>
+
     <div class="grid-2">
-      <input type="number" id="mt5Bid" placeholder="Bid MT5 (mis. 49098.72)" step="0.01" />
-      <input type="number" id="mt5Ask" placeholder="Ask MT5 (mis. 49105.12)" step="0.01" />
-      <input type="number" id="spreadInp" value="6.40" step="0.05" placeholder="Spread" />
-      <input type="number" id="equityInp" value="50000000" step="1000000" placeholder="Equity (cent)" />
+      <div class="field"><label>Bid MT5</label><input type="number" id="mt5Bid" placeholder="49046.43" step="0.01" /></div>
+      <div class="field"><label>Ask MT5</label><input type="number" id="mt5Ask" placeholder="49052.83" step="0.01" /></div>
+      <div class="field"><label>Spread</label><input type="number" id="spreadInp" value="6.40" step="0.05" /></div>
+      <div class="field"><label>Equity (Cent)</label><input type="number" id="equityInp" value="50000000" step="1000000" /></div>
     </div>
+
     <div class="group">
       <button type="button" id="applyBtn" class="active">Terapkan SS/Quote</button>
       <button type="button" id="lossBtn">+Loss</button>
       <button type="button" id="resetLossBtn">Reset</button>
-      <span class="muted" id="metaTxt">Siap</span>
+      <button type="button" id="backChartBtn">Kembali ke Chart</button>
     </div>
+    <div class="muted" id="metaTxt">Siap</div>
     <input type="file" id="ssFile" accept="image/*" style="display:none;" />
   </section>
 </div>
@@ -94,36 +118,78 @@
   const SPLIT = 2, DAILY_LIMIT_CENT = 5000000;
   const $ = (id) => document.getElementById(id);
 
-  let symbol = "XAUUSD", tf = "M5", ssOnly = true, ssOk = false, showLines = true, lossCount = 0;
-  let chart = null, series = null, lines = [], rows = [], isFallback = true;
+  let symbol = "XAUUSD", tf = "M5", view = "chart";
+  let ssOnly = true, ssOk = false, showLines = true, lossCount = 0;
+  let chart = null, series = null, emaFast = null, emaSlow = null, lines = [], rows = [], isFallback = true;
   let plan = { side:"SELL LIMIT", order:0, sl:0, tp1:0, tp2:0, tp3:0, lot:"0.00" };
+
+  function setView(nextView) {
+    view = nextView === "order" ? "order" : "chart";
+    const isOrder = view === "order";
+    $("chartHost").classList.toggle("hidden", isOrder);
+    $("orderView").classList.toggle("show", isOrder);
+    document.querySelectorAll("#viewGroup button[data-view]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.view === view);
+    });
+    if (!isOrder && chart) {
+      requestAnimationFrame(() => {
+        const h = $("chartHost");
+        if (h.clientWidth && h.clientHeight) {
+          chart.applyOptions({ width:h.clientWidth, height:h.clientHeight });
+          chart.timeScale().fitContent();
+        }
+      });
+    }
+  }
 
   function initChart() {
     const host = $("chartHost");
     if (typeof LightweightCharts === "undefined") return;
     if (chart) { try { chart.remove(); } catch(_){} }
+    lines = [];
     chart = LightweightCharts.createChart(host, {
       width: Math.max(260, host.clientWidth || 360),
-      height: Math.max(220, host.clientHeight || 300),
-      layout: { background:{ color:"#12151c" }, textColor:"#9ca3af" },
-      grid: { vertLines:{ color:"#1c212b" }, horzLines:{ color:"#1c212b" } },
-      rightPriceScale: { borderColor:"#2a303c", scaleMargins:{ top:0.15, bottom:0.15 } },
-      timeScale: { borderColor:"#2a303c", timeVisible:true, rightOffset:12, barSpacing:6 }
+      height: Math.max(220, host.clientHeight || 340),
+      layout: { background:{ color:"#0b0d11" }, textColor:"#9ca3af" },
+      grid: { vertLines:{ color:"#161a22" }, horzLines:{ color:"#161a22" } },
+      rightPriceScale: { borderColor:"#2a303c", scaleMargins:{ top:0.12, bottom:0.14 } },
+      timeScale: { borderColor:"#2a303c", timeVisible:true, rightOffset:14, barSpacing:4.5, minBarSpacing:3 }
     });
     series = chart.addCandlestickSeries({
-      upColor:"#e4e4e7", downColor:"#3f3f46", borderUpColor:"#f4f4f5", borderDownColor:"#71717a", wickUpColor:"#e4e4e7", wickDownColor:"#a1a1aa"
+      upColor:"#d4d4d8", downColor:"#18181b",
+      borderUpColor:"#f4f4f5", borderDownColor:"#a1a1aa",
+      wickUpColor:"#e4e4e7", wickDownColor:"#71717a",
+      wickVisible:true, borderVisible:true
+    });
+    emaFast = chart.addLineSeries({ color:"#e4e4e7", lineWidth:1.5, priceLineVisible:false, lastValueVisible:false });
+    emaSlow = chart.addLineSeries({ color:"#52525b", lineWidth:1.5, priceLineVisible:false, lastValueVisible:false });
+  }
+
+  function calcEma(data, period) {
+    const k = 2 / (period + 1);
+    let prev = data[0].close;
+    return data.map((d, i) => {
+      prev = i === 0 ? d.close : d.close * k + prev * (1 - k);
+      return { time:d.time, value:Number(prev.toFixed(2)) };
     });
   }
 
+  // Fallback bergaya MT5: ada impulse/swing & ekor panjang, bukan random walk datar
   function buildFallback(sym, interval) {
     const step = TF_SEC[interval] || 300, now = Math.floor(Date.now()/1000);
-    const base = sym === "BTCUSD" ? 49100 : 3550;
-    const amp = sym === "BTCUSD" ? 95 : 2.5;
-    let p = base;
-    return Array.from({ length:100 }, (_, i) => {
-      const o = p, c = Math.max(1, o + (Math.random() - 0.51) * amp * 0.7), w = Math.random() * amp * 0.35 + 0.3;
+    const base = sym === "BTCUSD" ? 49050 : 3550;
+    const amp = sym === "BTCUSD" ? 140 : 3.2;
+    let p = base, vel = -0.35;
+    return Array.from({ length:140 }, (_, i) => {
+      if (i % 18 === 0) vel = (Math.random() - 0.55) * 1.4;
+      vel = vel * 0.86 + (Math.random() - 0.5) * 0.45;
+      const o = p;
+      const c = Math.max(1, o + vel * amp * 0.28);
+      const spike = (Math.random() ** 2.4) * amp * 0.9;
+      const h = Math.max(o, c) + spike * (Math.random() > 0.45 ? 1 : 0.35);
+      const l = Math.min(o, c) - spike * (Math.random() > 0.45 ? 1 : 0.35);
       p = c;
-      return { time: now - (99 - i)*step, open:o, high:Math.max(o,c)+w, low:Math.min(o,c)-w, close:c };
+      return { time: now - (139 - i)*step, open:Number(o.toFixed(2)), high:Number(h.toFixed(2)), low:Number(l.toFixed(2)), close:Number(c.toFixed(2)) };
     });
   }
 
@@ -136,10 +202,10 @@
         const vals = (j?.timeframes?.[interval] || Object.values(j?.timeframes || {})[0])?.values;
         if (Array.isArray(vals) && vals.length > 20) {
           const step = TF_SEC[interval] || 300, now = Math.floor(Date.now()/1000);
-          const parsed = vals.slice(-100).map((v, i) => {
+          const parsed = vals.slice(-140).map((v, i) => {
             const ts = Date.parse(v.datetime || "");
             const c = Number(v.close), o = Number(v.open ?? c);
-            return { time: Number.isFinite(ts) ? Math.floor(ts/1000) : now - (99 - i)*step, open:o, high:Number(v.high ?? Math.max(o,c)), low:Number(v.low ?? Math.min(o,c)), close:c };
+            return { time: Number.isFinite(ts) ? Math.floor(ts/1000) : now - (139 - i)*step, open:o, high:Number(v.high ?? Math.max(o,c)), low:Number(v.low ?? Math.min(o,c)), close:c };
           }).filter(x => Number.isFinite(x.close)).sort((a,b) => a.time - b.time);
           if (parsed.length > 20) return { data:parsed, fb:false };
         }
@@ -152,18 +218,22 @@
     if (!series) return;
     lines.forEach(l => { try { series.removePriceLine(l); } catch(_){} });
     lines = [];
+    if (emaFast && emaSlow) {
+      emaFast.setData(showLines && rows.length ? calcEma(rows, 12) : []);
+      emaSlow.setData(showLines && rows.length ? calcEma(rows, 34) : []);
+    }
     if (!showLines || !plan.order) return;
     [
-      [plan.sl, "#71717a", "SL"],
-      [plan.order, "#f4f4f5", "PEND"],
-      [plan.tp1, "#d4d4d8", "TP1"]
-    ].forEach(([price, color, title]) => {
-      lines.push(series.createPriceLine({ price, color, lineWidth:1.5, lineStyle:LightweightCharts.LineStyle.Dashed, title }));
+      [plan.sl, "#71717a", "SL", true],
+      [plan.order, "#f4f4f5", "PEND", true],
+      [plan.tp1, "#d4d4d8", "TP1", true]
+    ].forEach(([price, color, title, axisLabelVisible]) => {
+      lines.push(series.createPriceLine({ price, color, lineWidth:1.5, lineStyle:LightweightCharts.LineStyle.Dashed, title, axisLabelVisible }));
     });
   }
 
   function recalc() {
-    const last = rows.at(-1)?.close || (symbol === "BTCUSD" ? 49100 : 3550);
+    const last = rows.at(-1)?.close || (symbol === "BTCUSD" ? 49050 : 3550);
     const bid = Number($("mt5Bid").value) || last;
     const sp = Math.max(0.05, Number($("spreadInp").value) || (symbol === "BTCUSD" ? 6.4 : 0.2));
     const slDist = symbol === "BTCUSD" ? 260 : 3.2, off = symbol === "BTCUSD" ? 65 : 1.1;
@@ -177,11 +247,12 @@
     const lotNum = can ? Math.min(1, Math.floor(((eq * 0.10) / (slDist * 185.17)) * 100) / 100) : 0;
     plan = { side:"SELL LIMIT", order, sl, tp1, tp2, tp3, lot:lotNum.toFixed(2) };
 
-    $("signalVal").textContent = `${plan.side} • ${can ? "SIAP" : "TAHAN"}`;
-    $("orderSlVal").textContent = `${order} / ${sl}`;
-    $("tpVal").textContent = `${tp1} / ${tp2} / ${tp3}`;
-    $("lotLossVal").textContent = `${plan.lot} • ${Math.round(DAILY_LIMIT_CENT / SPLIT).toLocaleString("id-ID")}c`;
-    $("metaTxt").textContent = `${isFallback ? "Fallback" : "Live"} • Loss ${lossCount}/${SPLIT}`;
+    const gate = lossCount >= SPLIT ? "STOP HARIAN" : isFallback ? "TAHAN (FALLBACK)" : (ssOnly && !ssOk) ? "WAJIB SS" : can ? "SIAP" : "TAHAN";
+    $("signalVal").textContent = `${plan.side} • ${gate}`;
+    $("orderSlVal").textContent = `${order.toFixed(2)} / ${sl.toFixed(2)}`;
+    $("tpVal").textContent = `${tp1.toFixed(2)} / ${tp2.toFixed(2)} / ${tp3.toFixed(2)}`;
+    $("lotBufVal").textContent = `${plan.lot} • ${Math.max(0, DAILY_LIMIT_CENT - lossCount * (DAILY_LIMIT_CENT / SPLIT)).toLocaleString("id-ID")} c`;
+    $("metaTxt").textContent = `${isFallback ? "Fallback" : "Proxy"} • Spread ${sp.toFixed(2)} • Loss ${lossCount}/${SPLIT}`;
     $("pill").textContent = ssOnly ? (ssOk ? "SS OK" : "SS-Only") : "Manual";
     drawLines();
   }
@@ -204,29 +275,35 @@
     document.querySelectorAll("#tfGroup button").forEach(x => x.classList.toggle("active", x === b));
     loadChart();
   });
-  $("viewChartBtn").onclick = () => { $("orderDrawer").classList.remove("show"); $("viewChartBtn").classList.add("active"); $("viewOrderBtn").classList.remove("active"); };
-  $("viewOrderBtn").onclick = () => { $("orderDrawer").classList.add("show"); $("viewOrderBtn").classList.add("active"); $("viewChartBtn").classList.remove("active"); };
+  document.querySelectorAll("#viewGroup button[data-view]").forEach(b => b.onclick = () => setView(b.dataset.view));
+  $("backChartBtn").onclick = () => setView("chart");
   $("linesBtn").onclick = () => { showLines = !showLines; $("linesBtn").classList.toggle("active", showLines); drawLines(); };
   $("ssOnlyBtn").onclick = () => { ssOnly = !ssOnly; $("ssOnlyBtn").classList.toggle("active", ssOnly); recalc(); };
   $("runBtn").onclick = loadChart;
-  $("applyBtn").onclick = () => { ssOk = true; recalc(); };
+  $("applyBtn").onclick = () => { ssOk = true; recalc(); setView("chart"); };
   $("lossBtn").onclick = () => { if (lossCount < SPLIT) lossCount++; recalc(); };
   $("resetLossBtn").onclick = () => { lossCount = 0; recalc(); };
-  $("ssBtn").onclick = () => { $("orderDrawer").classList.add("show"); $("ssFile").click(); };
+  $("ssBtn").onclick = () => { setView("order"); $("ssFile").click(); };
   $("ssFile").onchange = async (e) => {
     const f = e.target.files?.[0];
     if (!f || typeof Tesseract === "undefined") return;
-    $("metaTxt").textContent = "OCR...";
+    $("metaTxt").textContent = "Membaca SS...";
     const out = await Tesseract.recognize(f, "eng");
     const nums = (out?.data?.text || "").match(/\d{4,6}(?:\.\d{1,2})?/g) || [];
     if (nums[0]) $("mt5Bid").value = Number(nums[0]).toFixed(2);
     if (nums[1]) $("mt5Ask").value = Number(nums[1]).toFixed(2);
-    $("metaTxt").textContent = "Cek Bid/Ask lalu Terapkan";
+    $("metaTxt").textContent = "Cek Bid/Ask lalu klik Terapkan SS/Quote";
   };
   $("copyBtn").onclick = async () => {
     try { await navigator.clipboard.writeText(`${plan.side} ${plan.order} SL ${plan.sl} TP ${plan.tp1} Lot ${plan.lot}`); $("copyBtn").textContent = "OK"; setTimeout(() => $("copyBtn").textContent = "Salin", 1000); } catch(_){}
   };
-  window.addEventListener("resize", () => { if (chart && $("chartHost").clientWidth) chart.applyOptions({ width:$("chartHost").clientWidth, height:$("chartHost").clientHeight }); });
+  window.addEventListener("resize", () => {
+    if (view === "chart" && chart && $("chartHost").clientWidth) {
+      chart.applyOptions({ width:$("chartHost").clientWidth, height:$("chartHost").clientHeight });
+    }
+  });
+
+  setView("chart");
   loadChart();
 })();
 </script>
