@@ -3,110 +3,138 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="theme-color" content="#0c0e12" />
+<meta name="theme-color" content="#0b0d11" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <link rel="icon" type="image/png" sizes="32x32" href="./hashteak-01.png?v=3" />
 <link rel="icon" type="image/png" sizes="192x192" href="./hashteak-01.png?v=3" />
 <link rel="apple-touch-icon" sizes="512x512" href="./hashteak-01.png?v=3" />
-<link id="pwaManifest" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22CentGuard-XAUBTC%22%2C%22short_name%22%3A%22CentGuard%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230c0e12%22%2C%22theme_color%22%3A%22%230c0e12%22%7D" />
+<link id="pwaManifest" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22CentGuard-XAUBTC%22%2C%22short_name%22%3A%22CentGuard%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230b0d11%22%2C%22theme_color%22%3A%22%230b0d11%22%7D" />
 <title>CentGuard-XAUBTC</title>
 <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
   :root, [data-theme="dark"] {
-    --bg:#0c0e12; --panel:#14171d; --panel-2:#1d2129; --border:#2e3440;
-    --text:#e6e8ec; --muted:#9aa1ad; --accent:#3f4654; --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b; --info:#38bdf8;
+    --bg:#0b0d11; --panel:#12151c; --panel-2:#191d26; --border:#2a303c;
+    --text:#f4f4f5; --muted:#9ca3af; --active-bg:#e4e4e7; --active-fg:#09090b;
+    --ok:#d4d4d8; --bad:#a1a1aa; --warn:#e4e4e7; --info:#cbd5e1;
   }
   [data-theme="light"] {
     --bg:#e5e7eb; --panel:#f8fafc; --panel-2:#eef2f6; --border:#cbd5e1;
-    --text:#0f172a; --muted:#475569; --accent:#334155; --ok:#16a34a; --bad:#dc2626; --warn:#d97706; --info:#0284c7;
+    --text:#09090b; --muted:#4b5563; --active-bg:#18181b; --active-fg:#f4f4f5;
+    --ok:#18181b; --bad:#52525b; --warn:#27272a; --info:#3f3f46;
   }
   * { box-sizing:border-box; }
   body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); }
-  .wrap { max-width:1080px; height:100dvh; margin:0 auto; padding:8px; display:flex; flex-direction:column; gap:8px; overflow-y:auto; }
-  .bar {
-    display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between;
-    background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:7px 9px;
-  }
-  .group { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+  .wrap { max-width:1080px; height:100dvh; margin:0 auto; padding:10px; display:flex; flex-direction:column; gap:10px; overflow-y:auto; }
+
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:12px; }
+  .header-card { display:grid; gap:10px; }
+  .header-top { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .brand { display:inline-flex; align-items:center; gap:10px; }
   .brand-logo-wrap {
-    width:24px; height:24px; border-radius:6px; background:#f4f4f5; border:1px solid #52525b;
+    width:32px; height:32px; border-radius:9px; background:#f4f4f5; border:1px solid #52525b;
     display:inline-flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0;
   }
   .brand-logo { width:100%; height:100%; object-fit:contain; display:block; }
+  .brand-title { font-size:0.95rem; font-weight:800; letter-spacing:0.01em; }
+  .brand-sub { font-size:0.74rem; color:var(--muted); margin-top:1px; }
+
+  .group { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
   select, button, input {
     background:var(--panel-2); color:var(--text); border:1px solid var(--border);
-    border-radius:8px; padding:6px 9px; font-size:0.8rem; font-weight:600;
+    border-radius:10px; padding:7px 11px; font-size:0.8rem; font-weight:600;
   }
-  button { cursor:pointer; }
-  button.active { background:var(--accent); color:#f8fafc; border-color:#6b7280; }
-  .view-tabs { display:flex; gap:6px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  button { cursor:pointer; transition:background .15s, border-color .15s; }
+  button:hover { border-color:#71717a; }
+  button.active { background:var(--active-bg); color:var(--active-fg); border-color:var(--active-bg); }
+
+  .meta-strip {
+    display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;
+    padding-top:8px; border-top:1px solid var(--border); font-size:0.78rem; color:var(--muted);
+  }
+  .segmented {
+    display:grid; grid-template-columns:repeat(2,1fr); gap:6px;
+    background:var(--panel-2); border:1px solid var(--border); border-radius:12px; padding:4px;
+  }
+  .segmented button { background:transparent; border:none; border-radius:9px; padding:8px 10px; }
+  .segmented button.active { background:var(--active-bg); color:var(--active-fg); }
+
+  .action-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .action-btn {
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    padding:11px 12px; border-radius:12px; font-weight:700;
+  }
+  .action-btn.primary { background:var(--active-bg); color:var(--active-fg); border-color:var(--active-bg); }
+
+  .view-tabs { display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
   .chart-box {
     width:100%; flex:1 1 auto; min-height:280px;
-    border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--panel);
+    border:1px solid var(--border); border-radius:14px; overflow:hidden; background:var(--panel);
     touch-action:pan-y;
   }
   .chart-box.hidden-view { display:none; }
+
   .boxes { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
-  .risk-drawer { display:none; gap:8px; }
+  .risk-drawer { display:none; gap:8px; padding-top:8px; border-top:1px solid var(--border); }
   .risk-drawer.show { display:grid; }
   @media (max-width:680px) {
     .boxes { grid-template-columns:repeat(2,1fr); }
-    .chart-box { height:46dvh; min-height:240px; max-height:460px; }
+    .chart-box { height:44dvh; min-height:230px; max-height:440px; }
   }
-  .box { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:9px 11px; }
+  .box { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:10px 12px; }
   .box small { display:block; color:var(--muted); font-size:0.7rem; text-transform:uppercase; }
-  .box strong { display:block; margin-top:2px; font-size:1rem; font-family:ui-monospace,monospace; font-variant-numeric:tabular-nums; }
-  .tag { display:inline-block; margin-top:4px; padding:2px 7px; border-radius:999px; font-size:0.68rem; font-weight:700; }
-  .tag.bad { color:#fca5a5; background:rgba(239,68,68,.16); }
-  .tag.ok { color:#86efac; background:rgba(34,197,94,.16); }
-  .tag.warn { color:#fcd34d; background:rgba(245,158,11,.16); }
-  .tag.info { color:#7dd3fc; background:rgba(56,189,248,.16); }
-  .foot {
-    display:grid; gap:10px;
-    background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px 12px;
-    font-size:0.8rem; font-family:ui-monospace,monospace;
-  }
+  .box strong { display:block; margin-top:3px; font-size:1rem; font-family:ui-monospace,monospace; font-variant-numeric:tabular-nums; }
+
+  .tag { display:inline-block; margin-top:4px; padding:2px 8px; border-radius:999px; font-size:0.68rem; font-weight:700; border:1px solid var(--border); }
+  .tag.ok { color:var(--text); background:rgba(244,244,245,.12); border-color:#71717a; }
+  .tag.warn { color:var(--text); background:rgba(161,161,170,.14); border-color:#52525b; }
+  .tag.bad { color:var(--muted); background:rgba(39,39,42,.55); border-color:#3f3f46; }
+  .tag.info { color:var(--text); background:rgba(113,113,122,.16); border-color:#52525b; }
+
+  .foot { display:grid; gap:10px; font-size:0.8rem; font-family:ui-monospace,monospace; }
   .foot-summary { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
   @media (max-width:680px) { .foot-summary { grid-template-columns:repeat(2,1fr); } }
-  .foot-card { background:var(--panel-2); border:1px solid var(--border); border-radius:8px; padding:7px 9px; }
+  .foot-card { background:var(--panel-2); border:1px solid var(--border); border-radius:10px; padding:8px 10px; }
   .foot-card small { display:block; color:var(--muted); font-family:system-ui,sans-serif; font-size:0.68rem; text-transform:uppercase; }
   .foot-card strong { display:block; margin-top:2px; font-size:0.95rem; }
   .foot-meta { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between; color:var(--muted); font-family:system-ui,sans-serif; font-size:0.74rem; }
   .foot-inputs { display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:8px; align-items:end; }
   .field { display:grid; gap:3px; }
   .field label { color:var(--muted); font-family:system-ui,sans-serif; font-size:0.7rem; }
-  .foot input { width:100%; padding:6px 8px; }
+  .foot input { width:100%; padding:7px 9px; }
   .foot-actions { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:flex-end; }
   .muted { color:var(--muted); font-family:system-ui,sans-serif; font-size:0.74rem; }
-  .ss-panel {
-    display:none; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;
-    background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:8px 10px;
-  }
+
+  .ss-panel { display:none; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
   .ss-panel.show { display:flex; }
-  .ss-thumb { width:84px; height:54px; object-fit:cover; border-radius:6px; border:1px solid var(--border); background:var(--panel-2); }
+  .ss-thumb { width:84px; height:54px; object-fit:cover; border-radius:8px; border:1px solid var(--border); background:var(--panel-2); }
   .ss-fields { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
-  .ss-fields input { width:105px; padding:5px 7px; font-size:0.78rem; }
+  .ss-fields input { width:105px; padding:6px 8px; font-size:0.78rem; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="bar">
-    <div class="group" style="width:100%; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:5px; margin-bottom:2px;">
-      <div class="group" style="gap:6px;">
+  <section class="card header-card">
+    <div class="header-top">
+      <div class="brand">
         <span class="brand-logo-wrap"><img src="./hashteak-01.png?v=3" alt="CentGuard-XAUBTC" class="brand-logo" /></span>
-        <span style="font-size:0.82rem; font-weight:800; letter-spacing:0.02em;">CentGuard-XAUBTC</span>
-        <span id="statusPill" class="tag info" style="margin:0;">SS-Only • 10% Eq</span>
+        <div>
+          <div class="brand-title">CentGuard-XAUBTC</div>
+          <div class="brand-sub" id="clockSub">Monokrom Guardrail • SS-Only</div>
+        </div>
       </div>
-      <div class="group" style="gap:4px;">
-        <button type="button" id="installBtn" style="display:none; padding:4px 8px; font-size:0.74rem;">Instal</button>
+      <div class="group">
+        <span id="statusPill" class="tag ok" style="margin:0;">SS-Only • 10% Eq</span>
+        <button type="button" id="installBtn" style="display:none; padding:5px 9px; font-size:0.74rem;">Instal</button>
+        <button type="button" id="themeBtn" title="Ganti tema">☾</button>
       </div>
     </div>
-    <div class="group">
-      <input type="hidden" id="symbolSelect" value="XAUUSD" />
+
+    <div class="meta-strip">
       <div class="group" id="pairGroup">
-        <button type="button" data-symbol="XAUUSD" class="active">XAU</button>
-        <button type="button" data-symbol="BTCUSD">BTC</button>
+        <input type="hidden" id="symbolSelect" value="XAUUSD" />
+        <button type="button" data-symbol="XAUUSD" class="active">XAUUSD</button>
+        <button type="button" data-symbol="BTCUSD">BTCUSD</button>
       </div>
       <div class="group" id="tfGroup">
         <button type="button" data-tf="M5" class="active">M5</button>
@@ -115,19 +143,24 @@
         <button type="button" data-tf="H1">H1</button>
       </div>
     </div>
-    <div class="group">
-      <button type="button" id="ssBtn">Import SS</button>
-      <input type="file" id="ssFile" accept="image/*" multiple style="display:none;" />
-      <button type="button" id="linesBtn" class="active">Garis</button>
-      <button type="button" id="anchorMt5Btn">Anchor</button>
-      <button type="button" id="ssOnlyBtn" class="active" title="Kunci input dari SS saja">SS-Only</button>
-      <button type="button" id="runBtn">Update</button>
-      <button type="button" id="copyBtn">Salin</button>
-      <button type="button" id="themeBtn">☾</button>
-    </div>
-  </div>
 
-  <div class="ss-panel" id="ssPanel">
+    <div class="action-grid">
+      <button type="button" id="runBtn" class="action-btn primary">Update Data</button>
+      <button type="button" id="ssBtn" class="action-btn">Import SS (OCR)</button>
+    </div>
+
+    <div class="group" style="justify-content:space-between;">
+      <div class="group">
+        <button type="button" id="linesBtn" class="active">Garis</button>
+        <button type="button" id="anchorMt5Btn">Anchor</button>
+        <button type="button" id="ssOnlyBtn" class="active" title="Kunci input dari SS saja">SS-Only</button>
+        <button type="button" id="copyBtn">Salin</button>
+      </div>
+      <input type="file" id="ssFile" accept="image/*" multiple style="display:none;" />
+    </div>
+  </section>
+
+  <section class="card ss-panel" id="ssPanel">
     <div class="group">
       <div id="ssThumbs" class="group" style="gap:4px;"><img id="ssThumb" class="ss-thumb" alt="Preview SS MT5" /></div>
       <div>
@@ -141,19 +174,20 @@
       <input type="number" id="ssPtsInput" placeholder="Pts (mis. 640)" step="1" min="0" />
       <input type="number" id="ssSpreadInput" placeholder="Spread" step="0.01" />
       <input type="number" id="ssEquityInput" placeholder="Equity (cent)" step="100000" />
-      <button type="button" id="ssApplyBtn">Terapkan</button>
+      <button type="button" id="ssApplyBtn" class="active">Terapkan</button>
       <button type="button" id="ssCloseBtn">Tutup</button>
       <button type="button" id="ssClearBtn">Hapus</button>
     </div>
-  </div>
+  </section>
 
   <div class="view-tabs">
-    <div class="group" id="viewGroup">
+    <div class="segmented" id="viewGroup">
       <button type="button" data-view="chart" class="active">Chart</button>
       <button type="button" data-view="order">Order</button>
     </div>
     <button type="button" id="riskDrawerBtn">Risiko</button>
   </div>
+
   <div class="chart-box" id="chartHost"></div>
 
   <div class="boxes">
@@ -163,7 +197,7 @@
     <div class="box"><small>TP (1 / 2 / 3)</small><strong id="tpVal">-</strong></div>
   </div>
 
-  <div class="foot">
+  <section class="card foot">
     <div class="foot-summary">
       <div class="foot-card"><small>Lot Cent (Pakai Min)</small><strong id="lotVal">0.00</strong><span class="tag info" id="tierTag">STOP 0.00x</span></div>
       <div class="foot-card"><small>Saran Aman (SL)</small><strong id="saranLotVal">0.00</strong><span class="muted">Plafon Cap</span></div>
@@ -192,7 +226,7 @@
         </div>
       </div>
     </div>
-  </div>
+  </section>
 </div>
 
 <script>
@@ -237,6 +271,15 @@
   $("centPerPtInput").value = saved.centPerPt;
   $("themeBtn").textContent = saved.theme === "light" ? "☀" : "☾";
 
+  function syncClock() {
+    const now = new Date();
+    const tgl = now.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+    const jam = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+    $("clockSub").textContent = `${tgl} • ${jam} WIB • Monokrom Guardrail`;
+  }
+  syncClock();
+  setInterval(syncClock, 30000);
+
   let tf = "M5", lossCount = saved.lossCount, showLines = true, ssConfirmed = false, ssOnlyMode = true, viewMode = "chart";
   let chart = null, series = null, priceLines = [], lastRows = [], lastSource = "Fallback";
   let state = { side: "SELL LIMIT", order: 0, sl: 0, tp1: 0, tp2: 0, tp3: 0, lot: "0.00", saran: "0.00", tier: "STOP 0.00x" };
@@ -244,8 +287,7 @@
   function saveState() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        day: todayKey(),
-        lossCount,
+        day: todayKey(), lossCount,
         spread: Number($("spreadInput").value) || 0.20,
         equityCent: Math.max(1000, Number($("equityCentInput").value) || 50000000),
         maxLot: Math.max(0.01, Number($("maxLotInput").value) || 1.00),
@@ -265,30 +307,34 @@
     });
     $("ssOnlyBtn").textContent = ssOnlyMode ? "SS-Only" : "Manual";
     $("ssOnlyBtn").classList.toggle("active", ssOnlyMode);
+    const pill = $("statusPill");
+    const eq = Math.max(1000, Number($("equityCentInput").value) || 50000000);
+    pill.textContent = `${ssOnlyMode ? "SS-Only" : "Manual"} • Risk ${Math.round((eq * 0.10) / 1000).toLocaleString("id-ID")}k c`;
+    pill.className = "tag " + (ssOnlyMode ? "ok" : "warn");
   }
   applySsOnlyLock();
 
   function initChart() {
     const host = $("chartHost");
     if (typeof LightweightCharts === "undefined") {
-      host.innerHTML = '<div class="muted" style="padding:14px;">Lightweight Charts gagal dimuat. Klik <b>Update</b> atau cek koneksi.</div>';
+      host.innerHTML = '<div class="muted" style="padding:14px;">Lightweight Charts gagal dimuat. Klik <b>Update Data</b> atau cek koneksi.</div>';
       return;
     }
     if (chart) { try { chart.remove(); } catch (_) {} chart = null; series = null; priceLines = []; }
     const isLight = document.documentElement.getAttribute("data-theme") === "light";
     const w = Math.max(280, host.clientWidth || 360);
-    const h = Math.max(240, host.clientHeight || Math.round(window.innerHeight * 0.55));
+    const h = Math.max(240, host.clientHeight || Math.round(window.innerHeight * 0.52));
     chart = LightweightCharts.createChart(host, {
       width: w, height: h,
-      layout: { background: { color: isLight ? "#f8fafc" : "#14171d" }, textColor: isLight ? "#0f172a" : "#9aa1ad" },
-      grid: { vertLines: { color: isLight ? "#e2e8f0" : "#1f242e" }, horzLines: { color: isLight ? "#e2e8f0" : "#1f242e" } },
-      rightPriceScale: { borderColor: isLight ? "#cbd5e1" : "#2e3440" },
-      timeScale: { borderColor: isLight ? "#cbd5e1" : "#2e3440", timeVisible: true, rightOffset: 10 }
+      layout: { background: { color: isLight ? "#f8fafc" : "#12151c" }, textColor: isLight ? "#09090b" : "#9ca3af" },
+      grid: { vertLines: { color: isLight ? "#e2e8f0" : "#1e2430" }, horzLines: { color: isLight ? "#e2e8f0" : "#1e2430" } },
+      rightPriceScale: { borderColor: isLight ? "#cbd5e1" : "#2a303c" },
+      timeScale: { borderColor: isLight ? "#cbd5e1" : "#2a303c", timeVisible: true, rightOffset: 10 }
     });
     series = chart.addCandlestickSeries({
-      upColor: "#22c55e", downColor: "#ef4444",
-      borderUpColor: "#22c55e", borderDownColor: "#ef4444",
-      wickUpColor: "#22c55e", wickDownColor: "#ef4444"
+      upColor: "#f4f4f5", downColor: "#52525b",
+      borderUpColor: "#f4f4f5", borderDownColor: "#52525b",
+      wickUpColor: "#d4d4d8", wickDownColor: "#71717a"
     });
   }
 
@@ -302,11 +348,11 @@
     clearPriceLines();
     if (!series || !showLines || !state.order) return;
     const defs = [
-      { price: state.sl, color: "#ef4444", title: "SL", style: LightweightCharts.LineStyle.Dashed },
-      { price: state.order, color: "#3b82f6", title: "PEND", style: LightweightCharts.LineStyle.Solid },
-      { price: state.tp1, color: "#22c55e", title: "TP1", style: LightweightCharts.LineStyle.Dashed },
-      { price: state.tp2, color: "#16a34a", title: "TP2", style: LightweightCharts.LineStyle.Dotted },
-      { price: state.tp3, color: "#15803d", title: "TP3", style: LightweightCharts.LineStyle.Dotted }
+      { price: state.sl, color: "#71717a", title: "SL", style: LightweightCharts.LineStyle.Dashed },
+      { price: state.order, color: "#f4f4f5", title: "PEND", style: LightweightCharts.LineStyle.Solid },
+      { price: state.tp1, color: "#d4d4d8", title: "TP1", style: LightweightCharts.LineStyle.Dashed },
+      { price: state.tp2, color: "#a1a1aa", title: "TP2", style: LightweightCharts.LineStyle.Dotted },
+      { price: state.tp3, color: "#71717a", title: "TP3", style: LightweightCharts.LineStyle.Dotted }
     ];
     priceLines = defs.map((d) => series.createPriceLine({
       price: d.price, color: d.color, lineWidth: 2, lineStyle: d.style, axisLabelVisible: true, title: d.title
@@ -403,18 +449,17 @@
     const baseLot = maxTradeRiskCent > 0 ? maxTradeRiskCent / (slPts * centPerPt) : 0;
     const cappedLot = Math.min(canOrder ? baseLot * strength.mult : 0, baseLot > 0 ? baseLot * 1.25 : 0, maxLot);
     const lotNum = canOrder && cappedLot >= 0.01 ? Math.floor(cappedLot * 100) / 100 : 0;
-    const lotStr = lotNum.toFixed(2);
     const saranNum = remTrades > 0 && slPts > 0 ? Math.floor(Math.min(maxLot, maxTradeRiskCent / (slPts * centPerPt)) * 100) / 100 : 0;
     const ptFactor = symbol === "BTCUSD" ? 100 : 1;
     const estLossCent = Math.round(lotNum * slPts * ptFactor * centPerPt);
     const side = isSell ? "SELL LIMIT" : "BUY LIMIT";
     const tierLabel = canOrder ? `${strength.tier} ${strength.mult.toFixed(2)}x` : "STOP 0.00x";
-    state = { side, order, sl, tp1, tp2, tp3, lot: lotStr, saran: saranNum.toFixed(2), tier: tierLabel };
+    state = { side, order, sl, tp1, tp2, tp3, lot: lotNum.toFixed(2), saran: saranNum.toFixed(2), tier: tierLabel };
     $("signalVal").textContent = side;
     $("orderVal").textContent = order.toFixed(2);
     $("slVal").textContent = sl.toFixed(2);
     $("tpVal").textContent = `${tp1.toFixed(2)} / ${tp2.toFixed(2)} / ${tp3.toFixed(2)}`;
-    $("lotVal").textContent = lotStr;
+    $("lotVal").textContent = lotNum.toFixed(2);
     $("saranLotVal").textContent = saranNum.toFixed(2);
     $("lossVal").textContent = estLossCent.toLocaleString("id-ID") + " cent";
     $("bufVal").textContent = Math.round(remDailyIdr * CENT_PER_IDR).toLocaleString("id-ID") + " cent";
