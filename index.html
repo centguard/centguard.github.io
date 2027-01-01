@@ -7,7 +7,6 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./hashteak-01.png?v=3" />
 <link rel="apple-touch-icon" sizes="512x512" href="./hashteak-01.png?v=3" />
 <title>CentGuard-XAUBTC</title>
-<script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
   :root {
@@ -54,8 +53,10 @@
   .chart-box {
     flex:1 1 auto; min-height:220px; width:100%;
     border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--panel);
+    position:relative; touch-action:none;
   }
   .chart-box.hidden { display:none; }
+  #candleCanvas { width:100%; height:100%; display:block; }
 
   .order-view {
     display:none; flex:1 1 auto; min-height:0; overflow-y:auto;
@@ -114,7 +115,9 @@
     </div>
   </div>
 
-  <main class="chart-box" id="chartHost"></main>
+  <main class="chart-box" id="chartHost">
+    <canvas id="candleCanvas"></canvas>
+  </main>
 
   <section class="order-view" id="orderView">
     <div class="grid-2">
@@ -151,7 +154,8 @@
 
   let symbol = "XAUUSD", tf = "M5", view = "chart";
   let ssOnly = true, ssOk = false, showLines = true, lossCount = 0;
-  let chart = null, series = null, emaFast = null, emaSlow = null, lines = [], rows = [], isFallback = true;
+  let rows = [], isFallback = true;
+  let visibleCount = 65, panOffset = 0, dragStartX = null, dragStartPan = 0;
   let plan = { side:"SELL LIMIT", order:0, sl:0, tp1:0, tp2:0, tp3:0, lot:"0.00" };
 
   function syncClock() {
@@ -163,14 +167,6 @@
   syncClock();
   setInterval(syncClock, 30000);
 
-  function syncChartRect() {
-    if (!chart || !series || view !== "chart") return;
-    const host = $("chartHost");
-    const w = Math.max(260, host.clientWidth || 360);
-    const h = Math.max(220, host.clientHeight || 320);
-    chart.applyOptions({ width:w, height:h });
-  }
-
   function setView(nextView) {
     view = nextView === "order" ? "order" : "chart";
     const isOrder = view === "order";
@@ -179,48 +175,7 @@
     document.querySelectorAll("#viewGroup button[data-view]").forEach((b) => {
       b.classList.toggle("active", b.dataset.view === view);
     });
-    if (!isOrder && chart) {
-      requestAnimationFrame(() => {
-        syncChartRect();
-        if (rows.length > 1) {
-          const from = Math.max(0, rows.length - 75);
-          chart.timeScale().setVisibleRange({ from:rows[from].time, to:rows.at(-1).time });
-        }
-      });
-    }
-  }
-
-  function initChart() {
-    const host = $("chartHost");
-    if (typeof LightweightCharts === "undefined") return;
-    if (chart) { try { chart.remove(); } catch(_){} }
-    lines = [];
-    const w = Math.max(260, host.clientWidth || 360);
-    const h = Math.max(220, host.clientHeight || 320);
-    chart = LightweightCharts.createChart(host, {
-      width:w, height:h,
-      layout: { background:{ color:"#0b0d11" }, textColor:"#9ca3af" },
-      grid: { vertLines:{ color:"#161a22" }, horzLines:{ color:"#161a22" } },
-      rightPriceScale: { borderColor:"#2a303c", scaleMargins:{ top:0.14, bottom:0.16 } },
-      timeScale: { borderColor:"#2a303c", timeVisible:true, rightOffset:10, barSpacing:6, minBarSpacing:4 }
-    });
-    series = chart.addCandlestickSeries({
-      upColor:"#d4d4d8", downColor:"#18181b",
-      borderUpColor:"#f4f4f5", borderDownColor:"#a1a1aa",
-      wickUpColor:"#e4e4e7", wickDownColor:"#71717a",
-      wickVisible:true, borderVisible:true
-    });
-    emaFast = chart.addLineSeries({ color:"#e4e4e7", lineWidth:1.5, priceLineVisible:false, lastValueVisible:false });
-    emaSlow = chart.addLineSeries({ color:"#52525b", lineWidth:1.5, priceLineVisible:false, lastValueVisible:false });
-  }
-
-  function calcEma(data, period) {
-    const k = 2 / (period + 1);
-    let prev = data[0].close;
-    return data.map((d, i) => {
-      prev = i === 0 ? d.close : d.close * k + prev * (1 - k);
-      return { time:d.time, value:Number(prev.toFixed(2)) };
-    });
+    if (!isOrder) requestAnimationFrame(drawChart);
   }
 
   function buildFallback(sym, interval) {
@@ -262,22 +217,141 @@
     return { data:buildFallback(sym, interval), fb:true };
   }
 
-  function drawLines() {
-    if (!series) return;
-    lines.forEach(l => { try { series.removePriceLine(l); } catch(_){} });
-    lines = [];
-    if (emaFast && emaSlow) {
-      emaFast.setData(showLines && rows.length ? calcEma(rows, 12) : []);
-      emaSlow.setData(showLines && rows.length ? calcEma(rows, 34) : []);
-    }
-    if (!showLines || !plan.order) return;
-    [
-      [plan.sl, "#71717a", "SL", true],
-      [plan.order, "#f4f4f5", "PEND", true],
-      [plan.tp1, "#d4d4d8", "TP1", true]
-    ].forEach(([price, color, title, axisLabelVisible]) => {
-      lines.push(series.createPriceLine({ price, color, lineWidth:1.5, lineStyle:LightweightCharts.LineStyle.Dashed, title, axisLabelVisible }));
+  function calcEmaValues(data, period) {
+    const k = 2 / (period + 1);
+    let prev = data[0].close;
+    return data.map((d, i) => {
+      prev = i === 0 ? d.close : d.close * k + prev * (1 - k);
+      return prev;
     });
+  }
+
+  function drawChart() {
+    if (view !== "chart") return;
+    const host = $("chartHost");
+    const canvas = $("candleCanvas");
+    if (!host || !canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(260, host.clientWidth || 360);
+    const h = Math.max(220, host.clientHeight || 320);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#0b0d11";
+    ctx.fillRect(0, 0, w, h);
+
+    if (!rows.length) return;
+    const padL = 8, padR = 64, padT = 16, padB = 24;
+    const plotW = Math.max(80, w - padL - padR);
+    const plotH = Math.max(80, h - padT - padB);
+
+    const end = Math.max(1, rows.length - panOffset);
+    const start = Math.max(0, end - visibleCount);
+    const slice = rows.slice(start, end);
+    const ema12All = calcEmaValues(rows, 12);
+    const ema34All = calcEmaValues(rows, 34);
+
+    let minP = Infinity, maxP = -Infinity;
+    for (const r of slice) {
+      if (r.low < minP) minP = r.low;
+      if (r.high > maxP) maxP = r.high;
+    }
+    if (showLines && plan.order) {
+      for (const p of [plan.sl, plan.order, plan.tp1]) {
+        if (p) { minP = Math.min(minP, p); maxP = Math.max(maxP, p); }
+      }
+    }
+    const span = Math.max(0.01, maxP - minP);
+    minP -= span * 0.08;
+    maxP += span * 0.08;
+    const yOf = (p) => padT + (1 - (p - minP) / (maxP - minP)) * plotH;
+
+    // Grid
+    ctx.strokeStyle = "#161a22";
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (plotH * i) / 4;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      const price = maxP - ((maxP - minP) * i) / 4;
+      ctx.fillStyle = "#9ca3af";
+      ctx.font = "11px ui-monospace,monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(price.toFixed(2), w - padR + 5, y + 4);
+    }
+
+    // Candles (MT5-style crisp body + wick)
+    const stepX = plotW / Math.max(1, slice.length);
+    const bodyW = Math.max(2, Math.min(11, stepX * 0.66));
+    slice.forEach((r, i) => {
+      const cx = padL + (i + 0.5) * stepX;
+      const yO = yOf(r.open), yC = yOf(r.close), yH = yOf(r.high), yL = yOf(r.low);
+      const bull = r.close >= r.open;
+
+      ctx.strokeStyle = bull ? "#e4e4e7" : "#a1a1aa";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(cx, yH); ctx.lineTo(cx, yL); ctx.stroke();
+
+      const top = Math.min(yO, yC);
+      const bh = Math.max(2, Math.abs(yC - yO));
+      ctx.fillStyle = bull ? "#f4f4f5" : "#18181b";
+      ctx.strokeStyle = bull ? "#f4f4f5" : "#a1a1aa";
+      ctx.lineWidth = 1;
+      ctx.fillRect(cx - bodyW / 2, top, bodyW, bh);
+      ctx.strokeRect(cx - bodyW / 2, top, bodyW, bh);
+    });
+
+    // EMA lines
+    if (showLines) {
+      const drawEma = (arr, color) => {
+        ctx.strokeStyle = color; ctx.lineWidth = 1.4; ctx.beginPath();
+        slice.forEach((_, i) => {
+          const x = padL + (i + 0.5) * stepX;
+          const y = yOf(arr[start + i]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+      drawEma(ema12All, "#e4e4e7");
+      drawEma(ema34All, "#52525b");
+    }
+
+    // Order / SL / TP1 lines
+    if (showLines && plan.order) {
+      const levels = [
+        [plan.sl, "#71717a", "SL", [4, 4]],
+        [plan.order, "#f4f4f5", "PEND", []],
+        [plan.tp1, "#d4d4d8", "TP1", [4, 4]]
+      ];
+      levels.forEach(([p, color, label, dash]) => {
+        const y = yOf(p);
+        ctx.save();
+        ctx.strokeStyle = color; ctx.lineWidth = 1.3; ctx.setLineDash(dash);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = color;
+        ctx.fillRect(w - padR, y - 9, padR - 1, 18);
+        ctx.fillStyle = "#09090b";
+        ctx.font = "bold 10px ui-monospace,monospace";
+        ctx.textAlign = "left";
+        ctx.fillText(label, w - padR + 4, y + 3);
+        ctx.restore();
+      });
+    }
+
+    // Time labels
+    ctx.fillStyle = "#9ca3af";
+    ctx.font = "10px ui-monospace,monospace";
+    ctx.textAlign = "center";
+    for (let k = 0; k < 3; k++) {
+      const idx = Math.min(slice.length - 1, Math.floor((slice.length - 1) * (k / 2)));
+      const d = new Date(slice[idx].time * 1000);
+      const lbl = d.toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" });
+      ctx.fillText(lbl, padL + (idx + 0.5) * stepX, h - 6);
+    }
   }
 
   function recalc() {
@@ -302,21 +376,32 @@
     $("lotBufVal").textContent = `${plan.lot} • ${Math.max(0, DAILY_LIMIT_CENT - lossCount * (DAILY_LIMIT_CENT / SPLIT)).toLocaleString("id-ID")} c`;
     $("metaTxt").textContent = `${isFallback ? "Fallback" : "Proxy"} • Spread ${sp.toFixed(2)} • Loss ${lossCount}/${SPLIT}`;
     $("pill").textContent = ssOnly ? (ssOk ? "SS OK" : "SS-Only") : "Manual";
-    drawLines();
+    drawChart();
   }
 
   async function loadChart() {
-    initChart();
     const res = await fetchBars(symbol, tf);
     rows = res.data; isFallback = res.fb;
-    if (series && rows.length) {
-      series.setData(rows);
-      const from = Math.max(0, rows.length - 75);
-      chart.timeScale().setVisibleRange({ from:rows[from].time, to:rows.at(-1).time });
-    }
-    syncChartRect();
+    panOffset = 0;
     recalc();
   }
+
+  // Pan & zoom on canvas
+  const canvas = $("candleCanvas");
+  canvas.addEventListener("pointerdown", (e) => { dragStartX = e.clientX; dragStartPan = panOffset; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove", (e) => {
+    if (dragStartX === null || !rows.length) return;
+    const dx = e.clientX - dragStartX;
+    const shift = Math.round(dx / (canvas.clientWidth / Math.max(1, visibleCount)));
+    panOffset = Math.max(0, Math.min(rows.length - 10, dragStartPan + shift));
+    drawChart();
+  });
+  canvas.addEventListener("pointerup", () => { dragStartX = null; });
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    visibleCount = Math.max(20, Math.min(130, visibleCount + (e.deltaY > 0 ? 6 : -6)));
+    drawChart();
+  }, { passive:false });
 
   document.querySelectorAll("#pairGroup button").forEach(b => b.onclick = () => {
     symbol = b.dataset.symbol;
@@ -330,7 +415,7 @@
   });
   document.querySelectorAll("#viewGroup button[data-view]").forEach(b => b.onclick = () => setView(b.dataset.view));
   $("backChartBtn").onclick = () => setView("chart");
-  $("linesBtn").onclick = () => { showLines = !showLines; $("linesBtn").classList.toggle("active", showLines); drawLines(); };
+  $("linesBtn").onclick = () => { showLines = !showLines; $("linesBtn").classList.toggle("active", showLines); drawChart(); };
   $("ssOnlyBtn").onclick = () => { ssOnly = !ssOnly; $("ssOnlyBtn").classList.toggle("active", ssOnly); recalc(); };
   $("runBtn").onclick = loadChart;
   $("applyBtn").onclick = () => { ssOk = true; recalc(); setView("chart"); };
@@ -350,7 +435,7 @@
   $("copyBtn").onclick = async () => {
     try { await navigator.clipboard.writeText(`${plan.side} ${plan.order} SL ${plan.sl} TP ${plan.tp1} Lot ${plan.lot}`); $("copyBtn").textContent = "OK"; setTimeout(() => $("copyBtn").textContent = "Salin", 1000); } catch(_){}
   };
-  window.addEventListener("resize", syncChartRect);
+  window.addEventListener("resize", () => { if (view === "chart") drawChart(); });
 
   setView("chart");
   loadChart();
