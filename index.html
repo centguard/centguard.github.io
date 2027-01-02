@@ -151,8 +151,20 @@
   }
   .tf-btn.active { background:var(--accent); color:#09090b; border-color:var(--accent); }
 
-  .chart-shell { position:relative; border:1px solid var(--border); border-radius:12px; overflow:hidden; background:#0b0e14; height:410px; }
-  #hcPlot { width:100%; height:100%; }
+  .ohlc-bar {
+    display:flex; align-items:center; justify-content:space-between; gap:6px;
+    background:var(--panel-2); border:1px solid var(--border); border-radius:9px;
+    padding:6px 9px; font-family:ui-monospace,monospace; font-size:0.7rem; color:var(--muted);
+    overflow-x:auto; white-space:nowrap;
+  }
+  .ohlc-bar strong { color:var(--text); }
+  .chart-shell { position:relative; border:1px solid var(--border); border-radius:12px; overflow:hidden; background:#0b0e14; height:410px; touch-action:none; -webkit-user-select:none; user-select:none; }
+  #hcPlot { width:100%; height:100%; touch-action:none; }
+  .ind-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .ind-cell { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:8px 11px; display:flex; justify-content:space-between; align-items:center; font-family:ui-monospace,monospace; font-size:0.78rem; }
+  .leg-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:8px 11px; font-family:ui-monospace,monospace; font-size:0.72rem; color:var(--muted); }
+  .leg-item { display:inline-flex; align-items:center; gap:5px; }
+  .leg-line { width:14px; height:2px; display:inline-block; background:#e4e4e7; }
   .tv-mark {
     position:absolute; left:10px; bottom:28px; z-index:5; pointer-events:none;
     font-size:0.82rem; font-weight:900; color:rgba(243,244,246,.85);
@@ -210,6 +222,15 @@
     background:var(--panel-2); color:var(--text); font-size:0.74rem; font-weight:700; cursor:pointer; text-align:center;
   }
   .pat-btn.active { background:var(--accent); color:#09090b; border-color:var(--accent); }
+
+  .plan-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-top:8px; }
+  .plan-btn {
+    border:1px solid var(--border); background:var(--panel-2); border-radius:9px; padding:8px;
+    text-align:center; cursor:pointer;
+  }
+  .plan-btn.active { border-color:var(--accent); background:rgba(228,228,231,.12); }
+  .plan-btn small { display:block; color:var(--muted); font-size:0.7rem; }
+  .plan-btn strong { font-size:0.82rem; font-family:ui-monospace,monospace; }
 </style>
 </head>
 <body>
@@ -295,6 +316,13 @@
         🗄 Ambil & Analisa (M15, M5, M1)
       </button>
     </div>
+    <div class="card" style="display:flex; flex-direction:column; gap:6px;">
+      <div class="section-head">
+        <h2>Chart Interaktif</h2>
+        <button type="button" class="pill-btn" id="resetZoomBtn">Reset Zoom</button>
+      </div>
+      <div id="chartSlot"></div>
+    </div>
   </div>
 
   <div class="pane" id="paneHasil">
@@ -350,15 +378,30 @@
       <span style="font-size:0.78rem; color:var(--muted);" id="tfInfo">BTCUSD · <strong style="color:var(--sell);">SELL</strong> <span class="tag exp">KEDALUWARSA</span></span>
     </div>
 
-    <div class="chart-shell">
-      <div id="hcPlot"></div>
-      <div class="tv-mark">TV</div>
+    <div class="ohlc-bar" id="ohlcBar">OHLC: sentuh / geser candle untuk inspeksi</div>
+    <div id="hasilChartSlot">
+      <div class="chart-shell" id="chartShell">
+        <div id="hcPlot"></div>
+        <div class="tv-mark">TV</div>
+      </div>
     </div>
 
     <div class="ema-footer">
       <div class="ema-box"><span style="color:#d4d4d8; font-weight:700;">EMA 20</span><strong id="ema20Val">46947.91</strong></div>
       <div class="ema-box"><span style="color:#d4d4d8; font-weight:700;">EMA 50</span><strong id="ema50Val">47047.26</strong></div>
     </div>
+    <div class="ind-grid">
+      <div class="ind-cell"><span style="color:var(--muted);">RSI 14</span><strong id="rsi14Val">49.34</strong></div>
+      <div class="ind-cell"><span style="color:var(--muted);">ATR 14</span><strong id="atr14Val">88.39</strong></div>
+    </div>
+    <div class="leg-bar" id="legBar">
+      <span class="leg-item"><i class="leg-line" style="background:#e4e4e7;"></i>Entry 46948.43</span>
+      <span class="leg-item"><i class="leg-line" style="background:#71717a;"></i>SL 47040.00</span>
+      <span class="leg-item"><i class="leg-line" style="background:#a1a1aa;"></i>TP1-2</span>
+      <span class="leg-item"><i class="leg-line" style="background:#f4f4f5;"></i>EMA 20</span>
+      <span class="leg-item"><i class="leg-line" style="background:#52525b;"></i>EMA 50</span>
+    </div>
+    <div class="warn-box">⚠ Harga bisa berbeda dengan broker Anda.</div>
   </div>
 
   <div class="pane" id="paneRisk">
@@ -440,16 +483,25 @@
         <button type="button" class="pat-btn">Breakout Retest</button>
       </div>
     </div>
+
   </div>
 </div>
 
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  let sym = "BTCUSD", tf = "M15", turboOn = true;
+  let sym = "BTCUSD", tf = "M15", turboOn = true, planPrice = 200000;
   let historyItems = [
     { pair: "BTCUSD", mode: "AUTO TURBO SELL", status: "KEDALUWARSA", time: "Sab, 02 Jan 2027, 13.57 WIB", score: "75%", entry: "46948.43", sl: "47040.00", rr: "1.07", tp1: "46850.00", tp2: "46750.00" },
-    { pair: "XAUUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Sab, 02 Jan 2027, 13.56 WIB", score: "72%", entry: "3575.80", sl: "3575.30", rr: "1.10", tp1: "3576.35", tp2: "3576.85" }
+    { pair: "XAUUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Sab, 02 Jan 2027, 13.56 WIB", score: "72%", entry: "3575.80", sl: "3575.30", rr: "1.10", tp1: "3576.35", tp2: "3576.85" },
+    { pair: "BTCUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Jum, 01 Jan 2027, 18.33 WIB", score: "75%", entry: "49551.14", sl: "49490.00", rr: "1.29", tp1: "49630.00", tp2: "49700.00" },
+    { pair: "XAUUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Jum, 01 Jan 2027, 18.32 WIB", score: "68%", entry: "3575.84", sl: "3575.50", rr: "1.06", tp1: "3576.20", tp2: "3576.50" },
+    { pair: "XAUUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Jum, 01 Jan 2027, 11.41 WIB", score: "68%", entry: "3575.80", sl: "3575.50", rr: "1.33", tp1: "3576.20", tp2: "3576.50" },
+    { pair: "BTCUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Jum, 01 Jan 2027, 09.26 WIB", score: "72%", entry: "49303.82", sl: "49210.00", rr: "1.03", tp1: "49400.00", tp2: "49500.00" },
+    { pair: "BTCUSD", mode: "AUTO TURBO SELL", status: "KEDALUWARSA", time: "Kam, 31 Des 2026, 22.10 WIB", score: "70%", entry: "49710.00", sl: "49820.00", rr: "1.12", tp1: "49580.00", tp2: "49450.00" },
+    { pair: "XAUUSD", mode: "AUTO TURBO SELL", status: "KEDALUWARSA", time: "Kam, 31 Des 2026, 19.05 WIB", score: "74%", entry: "3582.10", sl: "3585.00", rr: "1.20", tp1: "3578.60", tp2: "3575.00" },
+    { pair: "BTCUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Rab, 30 Des 2026, 16.40 WIB", score: "69%", entry: "48920.00", sl: "48810.00", rr: "1.08", tp1: "49040.00", tp2: "49160.00" },
+    { pair: "XAUUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Rab, 30 Des 2026, 14.15 WIB", score: "71%", entry: "3564.40", sl: "3561.20", rr: "1.15", tp1: "3568.10", tp2: "3572.00" }
   ];
 
   const FEED_PROXY = "https://analisa-proxy.qc-8a2.workers.dev/api/market";
@@ -519,12 +571,11 @@
 
   function renderHistory() {
     const host = $("histContainer");
-    const hTitle = document.querySelector("#paneHistory h2");
-    if (hTitle) hTitle.textContent = `🕒 History Analisa (${historyItems.length})`;
     if (!historyItems.length) {
       host.innerHTML = '<div class="card" style="color:var(--muted); font-size:0.8rem;">Belum ada history analisa.</div>';
       return;
     }
+    const hTitle = document.querySelector("#paneHistory h2"); if (hTitle) hTitle.textContent = `🕒 History Analisa (${historyItems.length})`;
     host.innerHTML = historyItems.map((it) => `
       <div class="hist-card">
         <div class="hist-top">
@@ -548,19 +599,61 @@
   function renderRisk() {
     const modal = Math.max(1, Number($("inModal").value) || 50);
     const pct = Math.max(1, Math.min(100, Number($("inRiskPct").value) || 50));
-    $("maxLossTxt").textContent = `Maks Rugi $${((modal * pct) / 100).toFixed(2)}`;
+    const maxLoss = (modal * pct) / 100;
+    $("maxLossTxt").textContent = `Maks Rugi $${maxLoss.toFixed(2)}`;
     $("riskPairSub").textContent = sym === "BTCUSD" ? "BTCUSD Exness Standard (1 BTC/lot)" : "XAUUSD Simulasi (100 oz/lot)";
   }
 
-  async function renderChartAndHasil() {
-    const ohlc = await fetchMarketBars(sym, tf);
-    const srcNoteStrong = document.querySelector("#paneHasil .warn-box strong");
-    if (srcNoteStrong) srcNoteStrong.textContent = lastSourceLabel;
-    const barSrcEl = document.querySelector("#paneChart .section-head span");
-    if (barSrcEl) barSrcEl.textContent = `${ohlc.length} candle/TF`;
+
+  let hcInstance = null;
+  let fetchSeq = 0;
+
+  function mountChartShell(targetTab) {
+    const shell = $("chartShell");
+    const dest = targetTab === "chart" ? $("chartSlot") : $("hasilChartSlot");
+    if (shell && dest && shell.parentElement !== dest) dest.appendChild(shell);
+  }
+
+  function updateOhlcBar(pt, e20, e50) {
+    const bar = $("ohlcBar");
+    if (!bar || !pt) return;
+    const t = new Date(pt.x).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+    bar.innerHTML = `<strong>${t}</strong> · O <strong>${Number(pt.open).toFixed(2)}</strong> H <strong>${Number(pt.high).toFixed(2)}</strong> L <strong>${Number(pt.low).toFixed(2)}</strong> C <strong>${Number(pt.close).toFixed(2)}</strong> · E20 ${Number(e20).toFixed(2)} E50 ${Number(e50).toFixed(2)}`;
+  }
+
+  function calcRSI(closes, period = 14) {
+    if (closes.length <= period) return 50;
+    let gains = 0, losses = 0;
+    for (let i = closes.length - period; i < closes.length; i++) {
+      const diff = closes[i] - closes[i - 1];
+      if (diff >= 0) gains += diff; else losses -= diff;
+    }
+    if (losses === 0) return 100;
+    const rs = (gains / period) / (losses / period);
+    return 100 - (100 / (1 + rs));
+  }
+
+  function calcATR(ohlc, period = 14) {
+    if (ohlc.length < 2) return 0;
+    const trs = [];
+    for (let i = 1; i < ohlc.length; i++) {
+      const h = ohlc[i][2], l = ohlc[i][3], prevC = ohlc[i - 1][4];
+      trs.push(Math.max(h - l, Math.abs(h - prevC), Math.abs(l - prevC)));
+    }
+    const slice = trs.slice(-period);
+    return slice.reduce((a, b) => a + b, 0) / Math.max(1, slice.length);
+  }
+
+  let lastChartTheme = null;
+  let lastChartSym = null;
+  let lastChartTf = null;
+
+  function drawChartFromBars(ohlc) {
     const closes = ohlc.map((d) => d[4]);
     const e20s = emaSeries(closes, 20);
     const e50s = emaSeries(closes, 50);
+    const rsi14 = calcRSI(closes, 14);
+    const atr14 = calcATR(ohlc, 14);
     const isSell = e20s.at(-1) <= e50s.at(-1);
     const side = isSell ? "SELL" : "BUY";
 
@@ -568,6 +661,11 @@
     const entry = sym === "BTCUSD" ? 46948.43 : 3550.2;
     const tp1 = sym === "BTCUSD" ? 46850 : 3545;
     const tp2 = sym === "BTCUSD" ? 46750 : 3538;
+
+    const srcNoteStrong = document.querySelector("#paneHasil .warn-box strong");
+    if (srcNoteStrong) srcNoteStrong.textContent = lastSourceLabel;
+    const barSrcEl = document.querySelector("#paneChart .section-head span");
+    if (barSrcEl) barSrcEl.textContent = `${ohlc.length} candle/TF`;
 
     $("sigSide").textContent = side;
     $("sigSide").className = "sig-side" + (isSell ? "" : " buy");
@@ -577,18 +675,73 @@
     $("bidLabel").textContent = `Bid ${Number($("inBid").value).toFixed(2)}`;
     $("ema20Val").textContent = e20s.at(-1).toFixed(2);
     $("ema50Val").textContent = e50s.at(-1).toFixed(2);
+    if ($("rsi14Val")) $("rsi14Val").textContent = rsi14.toFixed(2);
+    if ($("atr14Val")) $("atr14Val").textContent = atr14.toFixed(2);
+    if ($("legBar")) {
+      $("legBar").innerHTML = `
+        <span class="leg-item"><i class="leg-line" style="background:#e4e4e7;"></i>Entry ${entry.toFixed(2)}</span>
+        <span class="leg-item"><i class="leg-line" style="background:#71717a;"></i>SL ${sl.toFixed(2)}</span>
+        <span class="leg-item"><i class="leg-line" style="background:#a1a1aa;"></i>TP1-2</span>
+        <span class="leg-item"><i class="leg-line" style="background:#f4f4f5;"></i>EMA 20</span>
+        <span class="leg-item"><i class="leg-line" style="background:#52525b;"></i>EMA 50</span>
+      `;
+    }
+
+    const lastBar = ohlc.at(-1);
+    if (lastBar) {
+      updateOhlcBar({ x: lastBar[0], open: lastBar[1], high: lastBar[2], low: lastBar[3], close: lastBar[4] }, e20s.at(-1), e50s.at(-1));
+    }
 
     const isLight = document.documentElement.getAttribute("data-theme") === "light";
-    Highcharts.stockChart("hcPlot", {
-      chart: { backgroundColor: isLight ? "#f8fafc" : "#0b0d11", animation: false, panning: { enabled: true, type: "x" }, zooming: { pinchType: "x", mouseWheel: { enabled: true, type: "x" } } },
+    const ema20Data = ohlc.map((d, i) => [d[0], +e20s[i].toFixed(2)]);
+    const ema50Data = ohlc.map((d, i) => [d[0], +e50s[i].toFixed(2)]);
+
+    if (hcInstance && lastChartTheme === isLight && lastChartSym === sym && lastChartTf === tf) {
+      hcInstance.series[0].setData(ohlc, false);
+      if (hcInstance.series[1]) hcInstance.series[1].setData(ema20Data, false);
+      if (hcInstance.series[2]) hcInstance.series[2].setData(ema50Data, false);
+      hcInstance.redraw();
+      return;
+    }
+
+    lastChartTheme = isLight;
+    lastChartSym = sym;
+    lastChartTf = tf;
+    if (hcInstance) { try { hcInstance.destroy(); } catch (_) {} hcInstance = null; }
+
+    hcInstance = Highcharts.stockChart("hcPlot", {
+      chart: {
+        backgroundColor: isLight ? "#f8fafc" : "#0b0d11",
+        animation: false,
+        zoomType: "x",
+        panning: { enabled: true, type: "x" },
+        zooming: { type: "x", pinchType: "x", mouseWheel: { enabled: true, type: "x" }, resetButton: { theme: { display: "none" } } }
+      },
       credits: { enabled: false },
       rangeSelector: { enabled: false },
-      navigator: { enabled: false },
+      navigator: { enabled: true, height: 24, margin: 2 },
       scrollbar: { enabled: false },
-      tooltip: { enabled: false },
-      xAxis: { lineColor: isLight ? "#cbd5e1" : "#242c3d", labels: { style: { color: "#9ca3af", fontSize: "10px" } } },
+      tooltip: {
+        enabled: true,
+        shared: false,
+        backgroundColor: "#12151c",
+        borderColor: "#52525b",
+        style: { color: "#f4f4f5", fontSize: "10px", fontFamily: "ui-monospace,monospace" },
+        formatter() {
+          const p = this.point;
+          const idx = ohlc.findIndex((r) => r[0] === p.x);
+          updateOhlcBar(p, e20s[idx] ?? e20s.at(-1), e50s[idx] ?? e50s.at(-1));
+          return `<b>${sym} ${tf}</b><br/>O: ${Number(p.open).toFixed(2)}<br/>H: ${Number(p.high).toFixed(2)}<br/>L: ${Number(p.low).toFixed(2)}<br/>C: ${Number(p.close).toFixed(2)}`;
+        }
+      },
+      xAxis: {
+        crosshair: { color: "#71717a", dashStyle: "Dot" },
+        lineColor: isLight ? "#cbd5e1" : "#242c3d",
+        labels: { style: { color: "#9ca3af", fontSize: "10px" } }
+      },
       yAxis: {
         opposite: true,
+        crosshair: { color: "#71717a", dashStyle: "Dot" },
         gridLineColor: isLight ? "#e2e8f0" : "#1a1f29",
         labels: { style: { color: "#9ca3af", fontSize: "10px", fontFamily: "ui-monospace,monospace" } },
         plotBands: [
@@ -603,12 +756,33 @@
           { value: tp2, color: "#15803d", width: 1.2, dashStyle: "Dash", label: badgeLabel(`TP2 ${tp2.toFixed(2)}`, "#a1a1aa", "#09090b") }
         ]
       },
+      plotOptions: {
+        series: {
+          point: {
+            events: {
+              mouseOver() {
+                const idx = ohlc.findIndex((r) => r[0] === this.x);
+                updateOhlcBar(this, e20s[idx] ?? e20s.at(-1), e50s[idx] ?? e50s.at(-1));
+              }
+            }
+          }
+        }
+      },
       series: [
         { type: "candlestick", name: sym, data: ohlc, upColor: "#f4f4f5", upLineColor: "#f4f4f5", color: "#18181b", lineColor: "#d4d4d8" },
         { type: "line", name: "EMA20", data: ohlc.map((d, i) => [d[0], +e20s[i].toFixed(2)]), color: "#e4e4e7", lineWidth: 1.5, enableMouseTracking: false },
         { type: "line", name: "EMA50", data: ohlc.map((d, i) => [d[0], +e50s[i].toFixed(2)]), color: "#71717a", lineWidth: 1.4, enableMouseTracking: false }
       ]
     });
+  }
+
+  async function renderChartAndHasil() {
+    const seq = ++fetchSeq;
+    const fallbackBars = genBars(sym, tf);
+    drawChartFromBars(fallbackBars);
+    const liveBars = await fetchMarketBars(sym, tf);
+    if (seq !== fetchSeq) return;
+    if (liveBars && liveBars.length) drawChartFromBars(liveBars);
   }
 
   function switchTab(tab) {
@@ -618,7 +792,11 @@
     $("paneRisk").classList.toggle("show", tab === "risk");
     $("paneHistory").classList.toggle("show", tab === "history");
     $("paneSetup").classList.toggle("show", tab === "setup");
-    if (tab === "hasil") renderChartAndHasil();
+    if (tab === "chart" || tab === "hasil") {
+      mountChartShell(tab);
+      renderChartAndHasil();
+      requestAnimationFrame(() => { if (hcInstance) hcInstance.reflow(); });
+    }
     if (tab === "risk") renderRisk();
     if (tab === "history") renderHistory();
   }
@@ -686,6 +864,13 @@
     URL.revokeObjectURL(url);
   });
 
+  const resetBtn = $("resetZoomBtn");
+  if (resetBtn) resetBtn.addEventListener("click", () => {
+    if (hcInstance && hcInstance.xAxis && hcInstance.xAxis[0]) hcInstance.xAxis[0].setExtremes(null, null);
+  });
+  window.addEventListener("resize", () => { if (hcInstance) hcInstance.reflow(); });
+  mountChartShell("chart");
+  renderChartAndHasil();
   renderRisk();
   renderHistory();
 })();
