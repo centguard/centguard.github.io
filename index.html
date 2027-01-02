@@ -3,340 +3,462 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>CentGuard — Radar MT5</title>
+<title>MetaTrader 5 — CentGuard Radar</title>
 <style>
   :root {
-    --bg: #080a0d;
-    --panel: #0f1217;
-    --panel-2: #161a22;
-    --border: #252b36;
-    --text: #f4f4f6;
-    --muted: #8e96a6;
-    --now: #e4e4e7;
-    --sl: #71717a;
-    --tp1: #a1a1aa;
-    --tp2: #d4d4d8;
-    --tp3: #f4f4f5;
+    --mt5-bg: #000000;
+    --mt5-bar: #121417;
+    --mt5-bar-2: #1a1d22;
+    --mt5-border: #2b303a;
+    --mt5-text: #eef0f4;
+    --mt5-muted: #8a92a2;
+    --mt5-grid: #2c313a;
+    --mt5-up: #16a34a;
+    --mt5-down: #dc2626;
+    --mt5-bid: #0e7490;
+    --mt5-pend: #eab308;
+    --mt5-trade-bg: #e5e7eb;
+    --mt5-trade-fg: #111317;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--mt5-bg);
+    color: var(--mt5-text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     overscroll-behavior-y: contain;
   }
-  .wrap {
+  .mt5-app {
     max-width: 540px;
     margin: 0 auto;
-    padding: 8px;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    background: var(--mt5-bg);
+    padding-bottom: 58px;
   }
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 11px;
-    padding: 8px 10px;
-  }
-  .top-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .brand {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-  }
-  .brand strong { font-size: 0.9rem; letter-spacing: 0.04em; }
-  .brand span { font-size: 0.72rem; color: var(--muted); font-family: ui-monospace, monospace; }
-  .seg {
-    display: inline-flex;
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 2px;
-    gap: 2px;
-  }
-  .seg button {
-    border: none;
-    background: transparent;
-    color: var(--muted);
-    padding: 4px 8px;
-    border-radius: 6px;
-    font-size: 0.72rem;
-    font-weight: 800;
-    cursor: pointer;
-    font-family: ui-monospace, monospace;
-  }
-  .seg button.active {
-    background: var(--text);
-    color: #090a0d;
-  }
-  .btn {
-    border: 1px solid var(--border);
-    background: var(--panel-2);
-    color: var(--text);
-    padding: 5px 9px;
-    border-radius: 8px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .btn.primary {
-    background: var(--text);
-    color: #090a0d;
-    border-color: var(--text);
-    font-weight: 800;
-  }
-  .radar-strip {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-    font-family: ui-monospace, monospace;
-    font-size: 0.7rem;
-  }
-  .kv {
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 5px 7px;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-  }
-  .kv small { color: var(--muted); font-size: 0.62rem; }
-  .kv strong { color: var(--text); font-size: 0.74rem; }
 
-  .chart-card {
-    padding: 0;
-    overflow: hidden;
-    position: relative;
-  }
-  .chart-head {
+  /* MT5 Top Action Bar */
+  .mt5-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    height: 46px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    padding: 7px 10px;
-    border-bottom: 1px solid var(--border);
-    background: var(--panel);
+    padding: 0 10px;
+    background: var(--mt5-bar);
+    border-bottom: 1px solid var(--mt5-border);
     font-family: ui-monospace, monospace;
-    font-size: 0.72rem;
   }
-  .chart-head .meta { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .chart-head .actions { display: flex; gap: 5px; flex-shrink: 0; }
+  .mt5-topbar .group { display: flex; align-items: center; gap: 14px; }
+  .mt5-icon-btn {
+    background: transparent;
+    border: none;
+    color: var(--mt5-text);
+    height: 34px;
+    min-width: 32px;
+    padding: 0 4px;
+    font-size: 0.92rem;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+  }
+  .mt5-icon-btn.active { color: #38bdf8; background: rgba(56,189,248,0.12); }
+
+  /* Views */
+  .view { display: none; flex: 1; flex-direction: column; }
+  .view.active { display: flex; }
+
+  /* Charts View — exact MT5 mobile stack */
+  .chart-stage {
+    position: relative;
+    flex: 1;
+    min-height: 430px;
+    background: var(--mt5-bg);
+    overflow: hidden;
+  }
+  .mt5-hud {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    z-index: 6;
+    pointer-events: none;
+    font-family: ui-monospace, monospace;
+    line-height: 1.3;
+    text-shadow: 0 1px 2px #000;
+  }
+  .mt5-hud .sym { font-size: 0.78rem; font-weight: 800; color: #f3f4f6; }
+  .mt5-hud .desc { font-size: 0.68rem; color: #cbd5e1; }
+  .mt5-hud .ohlc { font-size: 0.74rem; font-weight: 700; color: #e5e7eb; }
+  .mt5-hud .tag { font-size: 0.66rem; color: #94a3b8; }
   #mt5Canvas {
     display: block;
     width: 100%;
-    height: 410px;
-    background: #07090c;
+    height: 430px;
     touch-action: none;
   }
-  .legend-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 6px 10px;
-    border-top: 1px solid var(--border);
-    background: var(--panel);
-    font-family: ui-monospace, monospace;
-    font-size: 0.68rem;
-    color: var(--muted);
-  }
-  .legend-row span { display: inline-flex; align-items: center; gap: 4px; }
-  .dot { width: 10px; height: 2px; display: inline-block; }
 
-  .copy-bar {
+  /* MT5 Quick Trade Bar (SELL | - lot + | BUY) */
+  .mt5-trade-strip {
+    display: grid;
+    grid-template-columns: 1fr 122px 1fr;
+    height: 54px;
+    background: var(--mt5-trade-bg);
+    color: var(--mt5-trade-fg);
+    border-top: 1px solid #9ca3af;
+    border-bottom: 1px solid #1f242d;
+    font-family: ui-monospace, monospace;
+  }
+  .qt-sell, .qt-buy {
+    border: none;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 6px;
+    font-family: ui-monospace, monospace;
+  }
+  .qt-sell { background: #dc2626; color: #ffffff; align-items: flex-start; padding-left: 10px; }
+  .qt-buy { background: #2563eb; color: #ffffff; align-items: flex-end; padding-right: 10px; }
+  .qt-sell.dim, .qt-buy.dim { opacity: 0.88; }
+  .qt-lbl { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.04em; opacity: 0.92; }
+  .qt-px { font-size: 0.96rem; font-weight: 800; line-height: 1.1; }
+  .qt-lot {
+    display: grid;
+    grid-template-columns: 32px 1fr 32px;
+    align-items: center;
+    background: #1b1f26;
+    color: #f3f4f6;
+    border-left: 1px solid #374151;
+    border-right: 1px solid #374151;
+  }
+  .qt-lot button {
+    border: none;
+    background: transparent;
+    color: #e5e7eb;
+    font-size: 1rem;
+    font-weight: 800;
+    height: 100%;
+    cursor: pointer;
+  }
+  .qt-lot span { text-align: center; font-size: 0.88rem; font-weight: 800; }
+
+  /* Compact MT5 Copy Line */
+  .mt5-copy-bar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 8px;
+    padding: 6px 10px;
+    background: var(--mt5-bar);
+    border-bottom: 1px solid var(--mt5-border);
     font-family: ui-monospace, monospace;
-    font-size: 0.72rem;
+    font-size: 0.68rem;
   }
-  .copy-line {
-    color: var(--text);
+  .mt5-copy-bar .txt {
+    flex: 1;
+    color: #cbd5e1;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    flex: 1;
     user-select: text;
     -webkit-user-select: text;
   }
-
-  details.drawer summary {
-    cursor: pointer;
-    font-size: 0.78rem;
+  .mt5-mini-btn {
+    border: 1px solid var(--mt5-border);
+    background: var(--mt5-bar-2);
+    color: var(--mt5-text);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.68rem;
     font-weight: 800;
-    color: var(--text);
-    list-style: none;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    cursor: pointer;
   }
-  details.drawer summary::-webkit-details-marker { display: none; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 8px; }
+
+  /* Secondary tabs (placeholder layout ready for future functions) */
+  .pane { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .panel {
+    background: var(--mt5-bar);
+    border: 1px solid var(--mt5-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .quote-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px;
+    background: var(--mt5-bar);
+    border: 1px solid var(--mt5-border);
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: ui-monospace, monospace;
+  }
+  .quote-row.active { border-color: #38bdf8; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
   .field { display: flex; flex-direction: column; gap: 3px; }
-  .field label { font-size: 0.68rem; color: var(--muted); }
+  .field label { font-size: 0.66rem; color: var(--mt5-muted); }
   .field input, .field select {
-    width: 100%;
-    background: var(--panel-2);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 6px 8px;
+    background: var(--mt5-bar-2);
+    color: var(--mt5-text);
+    border: 1px solid var(--mt5-border);
+    border-radius: 6px;
+    padding: 7px 8px;
     font-family: ui-monospace, monospace;
     font-size: 0.76rem;
   }
-  .hint { font-size: 0.68rem; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  .muted { color: var(--mt5-muted); font-size: 0.72rem; }
+  .mono { font-family: ui-monospace, monospace; }
+  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+  /* MT5 Bottom 5-Tab Bar */
+  .mt5-bottom {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 30;
+    height: 56px;
+    background: var(--mt5-bar);
+    border-top: 1px solid var(--mt5-border);
+  }
+  .mt5-bottom-inner {
+    max-width: 540px;
+    margin: 0 auto;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .mt5-tab {
+    border: none;
+    background: transparent;
+    color: var(--mt5-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 0.62rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mt5-tab .ico { font-size: 1.02rem; line-height: 1; }
+  .mt5-tab.active { color: #38bdf8; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="card top-bar">
-    <div class="brand">
-      <strong>CENTGUARD</strong>
-      <span id="clockWib">--:-- WIB</span>
+<div class="mt5-app">
+  <!-- MT5 Top Toolbar -->
+  <header class="mt5-topbar">
+    <div class="group">
+      <button type="button" class="mt5-icon-btn" id="menuBtn" title="Menu">☰</button>
+      <button type="button" class="mt5-icon-btn active" id="xhairBtn" title="Crosshair">✚</button>
+      <button type="button" class="mt5-icon-btn active" id="emaBtn" title="Indicators">ƒ</button>
+      <button type="button" class="mt5-icon-btn" id="tfCycleBtn" title="Timeframe">M5</button>
+      <button type="button" class="mt5-icon-btn" id="styleCycleBtn" title="Chart Type">◫</button>
     </div>
-    <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
-      <div class="seg" id="pairSeg">
-        <button type="button" data-sym="BTCUSD" class="active">BTCUSD</button>
-        <button type="button" data-sym="XAUUSD">XAUUSD</button>
-      </div>
-      <div class="seg" id="tfSeg">
-        <button type="button" data-tf="M1">M1</button>
-        <button type="button" data-tf="M5" class="active">M5</button>
-        <button type="button" data-tf="M15">M15</button>
-        <button type="button" data-tf="H1">H1</button>
-      </div>
+    <div class="group" style="gap:8px;">
+      <button type="button" class="mt5-icon-btn" id="feedBtn" title="Refresh">↻</button>
+      <button type="button" class="mt5-icon-btn" id="fitBtn" title="Auto Fit">⤢</button>
     </div>
-  </div>
+  </header>
 
-  <div class="card radar-strip">
-    <div class="kv"><small>ARAH</small><strong id="sideTxt">SELL</strong></div>
-    <div class="kv"><small>NOW (BID/ASK)</small><strong id="nowTxt">46791.91</strong></div>
-    <div class="kv"><small>SPREAD</small><strong id="spreadTxt">6.40</strong></div>
-    <div class="kv"><small>MAKS RUGI</small><strong id="riskTxt">$25.00</strong></div>
-  </div>
-
-  <div class="card chart-card">
-    <div class="chart-head">
-      <div class="meta" id="chartMeta">BTCUSD · M5 · Proxy/Fallback</div>
-      <div class="actions">
-        <button type="button" class="btn" id="styleBtn">BAR</button>
-        <button type="button" class="btn" id="syncBtn">↻ Feed</button>
-        <button type="button" class="btn" id="resetBtn">Reset</button>
+  <!-- QUOTES -->
+  <section class="view" id="viewQuotes">
+    <div class="pane">
+      <div class="panel row-between">
+        <div>
+          <strong style="font-size:0.86rem;">Quotes</strong>
+          <div class="muted mono" id="clockTxt">--:-- WIB</div>
+        </div>
+        <button type="button" class="mt5-mini-btn" id="qSyncBtn">↻ Feed</button>
+      </div>
+      <div class="quote-row active" data-sym="BTCUSD">
+        <div>
+          <strong>BTCUSD</strong>
+          <div class="muted" id="btcMeta">Bitcoin vs US Dollar</div>
+        </div>
+        <div class="row-between" style="gap:10px;">
+          <span id="btcBid">46791.91</span>
+          <span class="muted" id="btcAsk">46798.31</span>
+        </div>
+      </div>
+      <div class="quote-row" data-sym="XAUUSD">
+        <div>
+          <strong>XAUUSD</strong>
+          <div class="muted" id="xauMeta">Gold vs US Dollar</div>
+        </div>
+        <div class="row-between" style="gap:10px;">
+          <span id="xauBid">3550.20</span>
+          <span class="muted" id="xauAsk">3550.65</span>
+        </div>
       </div>
     </div>
-    <canvas id="mt5Canvas"></canvas>
-    <div class="legend-row" id="legendRow">
-      <span><i class="dot" style="background:#f4f4f5;"></i>NOW</span>
-      <span><i class="dot" style="background:#71717a;"></i>SL</span>
-      <span><i class="dot" style="background:#a1a1aa;"></i>TP1</span>
-      <span><i class="dot" style="background:#d4d4d8;"></i>TP2</span>
-      <span><i class="dot" style="background:#ffffff;"></i>TP3</span>
-      <span><i class="dot" style="background:#9ca3af;"></i>EMA 20/50</span>
-      <span><i class="dot" style="background:#eab308;"></i>PEND</span>
-    </div>
-  </div>
+  </section>
 
-  <div class="card copy-bar">
-    <div class="copy-line" id="copyLine">BTCUSD M5 SELL | NOW 46791.91 | SL 47040.00 | TP1 46850.00 | TP2 46750.00 | TP3 46650.00</div>
-    <button type="button" class="btn primary" id="copyBtn">Salin</button>
-  </div>
+  <!-- CHARTS (Exact MT5 Mobile Layout) -->
+  <section class="view active" id="viewCharts">
+    <div class="chart-stage">
+      <div class="mt5-hud">
+        <div class="sym" id="hudSym">BTCUSD, M5</div>
+        <div class="desc" id="hudDesc">Bitcoin vs US Dollar</div>
+        <div class="ohlc" id="hudOhlc">46791.91 46840.10 46750.20 46791.91</div>
+        <div class="tag" id="hudTag">Fallback Lokal · SL/TP1-3/NOW</div>
+      </div>
+      <canvas id="mt5Canvas"></canvas>
+    </div>
 
-  <details class="card drawer">
-    <summary>
-      <span>Quote MT5, ATR/TP & Risk</span>
-      <span style="color:var(--muted); font-size:0.7rem; font-family:ui-monospace,monospace;">Tap untuk buka</span>
-    </summary>
-    <div class="grid-2">
-      <div class="field"><label>Bid MT5 (NOW)</label><input type="number" step="0.01" id="inBid" value="46791.91" /></div>
-      <div class="field"><label>Ask MT5</label><input type="number" step="0.01" id="inAsk" value="46798.31" /></div>
-      <div class="field"><label>Modal (USD)</label><input type="number" step="1" id="inModal" value="50" /></div>
-      <div class="field"><label>Risiko (%)</label><input type="number" step="1" id="inRisk" value="50" /></div>
-      <div class="field">
-        <label>Arah Acuan</label>
-        <select id="inSide">
-          <option value="AUTO">AUTO (EMA 20/50)</option>
-          <option value="SELL">SELL</option>
-          <option value="BUY">BUY</option>
-        </select>
+    <div class="mt5-trade-strip">
+      <button type="button" class="qt-sell" id="qtSell">
+        <span class="qt-lbl">SELL</span>
+        <span class="qt-px" id="qtSellPx">46791.91</span>
+      </button>
+      <div class="qt-lot">
+        <button type="button" id="lotMinus">⌄</button>
+        <span id="lotVal">0.2</span>
+        <button type="button" id="lotPlus">⌃</button>
       </div>
-      <div class="field">
-        <label>Jarak SL / TP</label>
-        <select id="inStepMode">
-          <option value="ATR">ATR 14 (Dinamis)</option>
-          <option value="PRESET">Preset Cepat</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>Mode Pending</label>
-        <select id="inPendMode">
-          <option value="OFF">OFF (NOW saja)</option>
-          <option value="LIMIT">Limit (EMA20)</option>
-          <option value="STOP">Stop (Breakout)</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>Jarak Pending (×ATR)</label>
-        <input type="number" step="0.1" id="inPendMult" value="0.6" />
+      <button type="button" class="qt-buy" id="qtBuy">
+        <span class="qt-lbl">BUY</span>
+        <span class="qt-px" id="qtBuyPx">46798.31</span>
+      </button>
+    </div>
+
+    <div class="mt5-copy-bar">
+      <div class="txt" id="copyLine">BTCUSD M5 SELL | NOW 46791.91 | SL 46872.52 | TP1 46715.14 | TP2 46646.05 | TP3 46569.29</div>
+      <button type="button" class="mt5-mini-btn" id="copyBtn">Salin</button>
+      <button type="button" class="mt5-mini-btn" id="logBtn">Catat</button>
+    </div>
+  </section>
+
+  <!-- TRADE -->
+  <section class="view" id="viewTrade">
+    <div class="pane">
+      <div class="panel">
+        <div class="row-between">
+          <strong style="font-size:0.86rem;">Trade Setup (Layout Placeholder)</strong>
+          <span class="muted mono" id="tradePair">BTCUSD · M5</span>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Bid MT5 (NOW)</label><input type="number" step="0.01" id="inBid" value="46791.91" /></div>
+          <div class="field"><label>Ask MT5</label><input type="number" step="0.01" id="inAsk" value="46798.31" /></div>
+          <div class="field"><label>Modal (USD)</label><input type="number" step="1" id="inModal" value="50" /></div>
+          <div class="field"><label>Risiko (%)</label><input type="number" step="1" id="inRisk" value="50" /></div>
+          <div class="field">
+            <label>Arah</label>
+            <select id="inSide">
+              <option value="AUTO">AUTO (EMA)</option>
+              <option value="SELL">SELL</option>
+              <option value="BUY">BUY</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Pending</label>
+            <select id="inPend">
+              <option value="OFF">OFF</option>
+              <option value="LIMIT">LIMIT</option>
+              <option value="STOP">STOP</option>
+            </select>
+          </div>
+        </div>
+        <div class="muted mono" style="margin-top:8px;" id="tradeRiskInfo">Maks Rugi: $25.00 · ATR14: -</div>
       </div>
     </div>
-    <div class="hint" id="indHint">EMA20: - · EMA50: - · RSI14: - · ATR14: - · Geser 1 jari untuk pan, cubit 2 jari untuk zoom.</div>
-  </details>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="view" id="viewHistory">
+    <div class="pane">
+      <div class="panel row-between">
+        <strong style="font-size:0.86rem;">History</strong>
+        <button type="button" class="mt5-mini-btn" id="clearHistBtn">Hapus</button>
+      </div>
+      <div id="histList" style="display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+  </section>
+
+  <!-- MESSAGES -->
+  <section class="view" id="viewMessages">
+    <div class="pane">
+      <div class="panel">
+        <strong style="font-size:0.86rem;">Messages</strong>
+        <div class="muted mono" style="margin-top:6px;" id="msgStatus">Feed: Fallback Lokal</div>
+        <div class="muted" style="margin-top:6px;line-height:1.5;">
+          Layout chart &amp; navigasi disamakan dengan MT5 mobile. Swipe kiri ke bar terbaru, swipe kanan ke histori, cubit 2 jari untuk zoom, double-tap sumbu kanan untuk fit.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MT5 Bottom 5-Tab Bar -->
+  <nav class="mt5-bottom" aria-label="MT5 Tabs">
+    <div class="mt5-bottom-inner">
+      <button type="button" class="mt5-tab" data-view="viewQuotes"><span class="ico">⇅</span>Quotes</button>
+      <button type="button" class="mt5-tab active" data-view="viewCharts"><span class="ico">🕯</span>Charts</button>
+      <button type="button" class="mt5-tab" data-view="viewTrade"><span class="ico">📈</span>Trade</button>
+      <button type="button" class="mt5-tab" data-view="viewHistory"><span class="ico">🕒</span>History</button>
+      <button type="button" class="mt5-tab" data-view="viewMessages"><span class="ico">✉</span>Messages</button>
+    </div>
+  </nav>
 </div>
 
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
   const PROXY_URL = "https://analisa-proxy.qc-8a2.workers.dev/api/market";
-  const STORAGE_KEY = "centguard_mt5_radar_v1";
+  const STATE_KEY = "centguard_mt5_exact_v1";
+  const HIST_KEY = "centguard_mt5_exact_hist_v1";
+  const TFS = ["M1", "M5", "M15", "H1"];
 
   const state = {
+    tab: "viewCharts",
     sym: "BTCUSD",
     tf: "M5",
     bid: 46791.91,
     ask: 46798.31,
+    lot: 0.2,
     modal: 50,
     riskPct: 50,
     sideMode: "AUTO",
-    stepMode: "ATR",
     pendMode: "OFF",
     pendMult: 0.6,
-    bars: [],
-    source: "Simulasi Lokal",
-    viewCount: 68,
-    offset: 0,
     candleStyle: "BAR",
-    yScale: 1.0
+    xhairOn: true,
+    emaOn: true,
+    viewCount: 64,
+    offset: 0,
+    yScale: 1.0,
+    bars: [],
+    source: "Fallback Lokal"
   };
 
+  let hist = [];
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-    if (saved) Object.assign(state, saved, { bars: [] });
+    const s = JSON.parse(localStorage.getItem(STATE_KEY) || "null");
+    if (s) Object.assign(state, s, { bars: [] });
+    const h = JSON.parse(localStorage.getItem(HIST_KEY) || "[]");
+    if (Array.isArray(h)) hist = h;
   } catch (_) {}
 
   function saveState() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        sym: state.sym, tf: state.tf, bid: state.bid, ask: state.ask,
-        modal: state.modal, riskPct: state.riskPct, sideMode: state.sideMode, stepMode: state.stepMode, pendMode: state.pendMode, pendMult: state.pendMult, candleStyle: state.candleStyle, yScale: state.yScale
+      localStorage.setItem(STATE_KEY, JSON.stringify({
+        tab: state.tab, sym: state.sym, tf: state.tf, bid: state.bid, ask: state.ask,
+        lot: state.lot, modal: state.modal, riskPct: state.riskPct, sideMode: state.sideMode,
+        pendMode: state.pendMode, pendMult: state.pendMult, candleStyle: state.candleStyle,
+        xhairOn: state.xhairOn, emaOn: state.emaOn, viewCount: state.viewCount, yScale: state.yScale
       }));
     } catch (_) {}
   }
+  function saveHist() { try { localStorage.setItem(HIST_KEY, JSON.stringify(hist.slice(0, 30))); } catch (_) {} }
+  function fmt(v) { return Number(v).toFixed(2); }
 
   function updateClock() {
-    const now = new Date();
-    const jam = now.toLocaleTimeString("id-ID", {
-      timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false
-    }).replace(".", ":");
-    $("clockWib").textContent = `${jam} WIB`;
+    const t = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false }).replace(".", ":");
+    $("clockTxt").textContent = `${t} WIB`;
   }
 
   function genFallbackBars(sym, tf) {
@@ -350,9 +472,8 @@
     const bars = [];
     for (let i = 0; i < 140; i++) {
       const t = now - (139 - i) * stepMs;
-      const drift = (base - p) * 0.08 + (rnd() - 0.52) * vol;
       const o = p;
-      const c = Math.max(0.01, o + drift);
+      const c = Math.max(0.01, o + ((base - p) * 0.08 + (rnd() - 0.52) * vol));
       const h = Math.max(o, c) + rnd() * vol * 0.65;
       const l = Math.max(0.01, Math.min(o, c) - rnd() * vol * 0.65);
       p = c;
@@ -366,7 +487,6 @@
     state.bars = genFallbackBars(state.sym, state.tf);
     state.source = "Fallback Lokal";
     draw();
-
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), 4500);
     try {
@@ -382,145 +502,116 @@
             const c = Number(v.close), o = Number(v.open ?? c);
             return [t, +o.toFixed(2), +(Number(v.high ?? Math.max(o, c))).toFixed(2), +(Number(v.low ?? Math.min(o, c))).toFixed(2), +c.toFixed(2)];
           }).filter((r) => Number.isFinite(r[4])).sort((a, b) => a[0] - b[0]);
-          if (rows.length > 25) {
-            state.bars = rows;
-            state.source = "Twelve Data Proxy";
-          }
+          if (rows.length > 25) { state.bars = rows; state.source = "Twelve Data Proxy"; }
         }
       }
     } catch (_) {} finally { clearTimeout(timer); }
+    $("msgStatus").textContent = `Feed: ${state.source} · ${state.sym} ${state.tf}`;
     draw();
   }
 
   function ema(arr, n) {
-    const k = 2 / (n + 1);
-    const out = [arr[0]];
+    const k = 2 / (n + 1), out = [arr[0]];
     for (let i = 1; i < arr.length; i++) out.push(arr[i] * k + out[i - 1] * (1 - k));
     return out;
   }
-
-  function calcRsi(closes, n = 14) {
-    if (closes.length <= n) return 50;
-    let gains = 0, losses = 0;
-    for (let i = closes.length - n; i < closes.length; i++) {
-      const diff = closes[i] - closes[i - 1];
-      if (diff >= 0) gains += diff; else losses -= diff;
-    }
-    if (losses === 0) return 100;
-    const rs = (gains / n) / (losses / n);
-    return 100 - 100 / (1 + rs);
-  }
-
   function calcAtr(bars, n = 14) {
     if (bars.length < 2) return state.sym === "BTCUSD" ? 85 : 3.5;
     const trs = [];
     for (let i = 1; i < bars.length; i++) {
-      const [, , h, l, pc] = bars[i - 1];
-      const [, , ch, cl] = bars[i];
+      const [, , h, l, pc] = bars[i - 1], [, , ch, cl] = bars[i];
       trs.push(Math.max(ch - cl, Math.abs(ch - pc), Math.abs(cl - pc)));
     }
-    const slice = trs.slice(-n);
-    return slice.reduce((a, b) => a + b, 0) / Math.max(1, slice.length);
+    const sl = trs.slice(-n);
+    return sl.reduce((a, b) => a + b, 0) / Math.max(1, sl.length);
   }
 
   function computeLevels() {
     const bars = state.bars.length ? state.bars : genFallbackBars(state.sym, state.tf);
     const closes = bars.map((b) => b[4]);
-    const e20 = ema(closes, 20);
-    const e50 = ema(closes, 50);
-    const rsi = calcRsi(closes, 14);
-    const atr = calcAtr(bars, 14);
-
+    const e20 = ema(closes, 20), e50 = ema(closes, 50), atr = calcAtr(bars, 14);
     const isSell = state.sideMode === "AUTO" ? e20.at(-1) <= e50.at(-1) : state.sideMode === "SELL";
     const side = isSell ? "SELL" : "BUY";
     const now = Number(state.bid) || closes.at(-1);
-    const spread = Math.max(0, (Number(state.ask) || now) - now);
-
-    const step = state.stepMode === "ATR"
-      ? Math.max(atr * 0.9, state.sym === "BTCUSD" ? 65 : 2.2)
-      : (state.sym === "BTCUSD" ? 95 : 3.5);
-
+    const step = Math.max(atr * 0.9, state.sym === "BTCUSD" ? 65 : 2.2);
     const sl = isSell ? now + step * 1.05 : now - step * 1.05;
     const tp1 = isSell ? now - step * 1.0 : now + step * 1.0;
     const tp2 = isSell ? now - step * 1.9 : now + step * 1.9;
     const tp3 = isSell ? now - step * 2.9 : now + step * 2.9;
-
-    const pendDist = Math.max(atr * (Number(state.pendMult) || 0.6), state.sym === "BTCUSD" ? 35 : 1.4);
     let pendVal = null, pendLabel = "";
-    if (state.pendMode === "LIMIT") { pendVal = isSell ? now + pendDist : now - pendDist; pendLabel = isSell ? "SELL LMT" : "BUY LMT"; }
-    else if (state.pendMode === "STOP") { pendVal = isSell ? now - pendDist : now + pendDist; pendLabel = isSell ? "SELL STP" : "BUY STP"; }
-    return { bars, e20, e50, rsi, atr, side, isSell, now, spread, sl, tp1, tp2, tp3, pendVal, pendLabel };
+    const pd = Math.max(atr * (state.pendMult || 0.6), state.sym === "BTCUSD" ? 35 : 1.4);
+    if (state.pendMode === "LIMIT") { pendVal = isSell ? now + pd : now - pd; pendLabel = isSell ? "SELL LMT" : "BUY LMT"; }
+    else if (state.pendMode === "STOP") { pendVal = isSell ? now - pd : now + pd; pendLabel = isSell ? "SELL STP" : "BUY STP"; }
+    return { bars, e20, e50, atr, side, isSell, now, sl, tp1, tp2, tp3, pendVal, pendLabel };
   }
 
-  function fmt(v) {
-    return Number(v).toFixed(state.sym === "BTCUSD" ? 2 : 2);
-  }
+  let hoverIdx = null, hoverY = null;
 
   function draw() {
     const canvas = $("mt5Canvas");
     if (!canvas) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const stage = canvas.parentElement;
     const w = canvas.clientWidth || 460;
-    const h = canvas.clientHeight || 410;
+    const h = Math.max(360, (stage ? stage.clientHeight : 430));
+    if (canvas.height !== h) canvas.style.height = `${h}px`;
     if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
+      canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
     }
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const { bars, e20, e50, rsi, atr, side, isSell, now, spread, sl, tp1, tp2, tp3, pendVal, pendLabel } = computeLevels();
+    const { bars, e20, e50, atr, side, isSell, now, sl, tp1, tp2, tp3, pendVal, pendLabel } = computeLevels();
+    const maxLoss = (state.modal * state.riskPct) / 100;
 
-    $("sideTxt").textContent = side;
-    $("nowTxt").textContent = fmt(now);
-    $("spreadTxt").textContent = fmt(spread);
-    $("riskTxt").textContent = `$${((state.modal * state.riskPct) / 100).toFixed(2)}`;
-    $("chartMeta").textContent = `${state.sym} · ${state.tf} · ${state.source}`;
-    $("indHint").textContent = `EMA20: ${fmt(e20.at(-1))} · EMA50: ${fmt(e50.at(-1))} · RSI14: ${rsi.toFixed(1)} · ATR14: ${fmt(atr)} · Geser 1 jari / cubit 2 jari.`;
+    $("hudSym").textContent = `${state.sym}, ${state.tf}`;
+    $("hudDesc").textContent = state.sym === "BTCUSD" ? "Bitcoin vs US Dollar" : "Gold vs US Dollar";
+    $("hudTag").textContent = `${state.source} · ${side}`;
+    $("qtSellPx").textContent = fmt(state.bid);
+    $("qtBuyPx").textContent = fmt(state.ask);
+    $("lotVal").textContent = Number(state.lot).toFixed(1);
+    $("tradePair").textContent = `${state.sym} · ${state.tf}`;
+    $("tradeRiskInfo").textContent = `Maks Rugi: $${maxLoss.toFixed(2)} · ATR14: ${fmt(atr)}`;
+
     const pendPart = pendVal != null ? ` | ${pendLabel} ${fmt(pendVal)}` : "";
     $("copyLine").textContent = `${state.sym} ${state.tf} ${side} | NOW ${fmt(now)}${pendPart} | SL ${fmt(sl)} | TP1 ${fmt(tp1)} | TP2 ${fmt(tp2)} | TP3 ${fmt(tp3)}`;
 
-    const rightW = 78;
-    const rightPad = 24; // ruang kosong di kanan sebelum sumbu harga
+    $("btcBid").textContent = fmt(state.sym === "BTCUSD" ? state.bid : 46791.91);
+    $("btcAsk").textContent = fmt(state.sym === "BTCUSD" ? state.ask : 46798.31);
+    $("xauBid").textContent = fmt(state.sym === "XAUUSD" ? state.bid : 3550.20);
+    $("xauAsk").textContent = fmt(state.sym === "XAUUSD" ? state.ask : 3550.65);
+
+    const rightW = 78, rightPad = 24, bottomH = 22;
     const plotW = Math.max(120, w - rightW);
     const drawW = Math.max(80, plotW - rightPad);
-    const bottomH = 22;
     const plotH = Math.max(120, h - bottomH);
 
-    ctx.fillStyle = "#07090c";
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, w, h);
 
-    const count = Math.max(20, Math.min(bars.length, state.viewCount));
-    const endIdx = Math.max(count, Math.min(bars.length, bars.length - state.offset));
-    const startIdx = Math.max(0, endIdx - count);
+    const effCount = Math.max(20, Math.min(bars.length, state.viewCount));
+    const endIdx = Math.max(effCount, Math.min(bars.length, bars.length - state.offset));
+    const startIdx = Math.max(0, endIdx - effCount);
     const slice = bars.slice(startIdx, endIdx);
 
+    const curBar = (hoverIdx != null && slice[hoverIdx]) ? slice[hoverIdx] : slice.at(-1);
+    if (curBar) $("hudOhlc").textContent = `${fmt(curBar[1])} ${fmt(curBar[2])} ${fmt(curBar[3])} ${fmt(curBar[4])}`;
+
     const allLv = [now, sl, tp1, tp2, tp3].concat(pendVal != null ? [pendVal] : []);
-    let minP = Math.min(...allLv);
-    let maxP = Math.max(...allLv);
-    for (const b of slice) {
-      if (b[3] < minP) minP = b[3];
-      if (b[2] > maxP) maxP = b[2];
-    }
+    let minP = Math.min(...allLv), maxP = Math.max(...allLv);
+    for (const b of slice) { if (b[3] < minP) minP = b[3]; if (b[2] > maxP) maxP = b[2]; }
     const midP = (maxP + minP) * 0.5;
     const halfSpan = Math.max(1e-6, ((maxP - minP) * 0.5) / Math.max(0.25, Math.min(4, state.yScale || 1)));
     const pad = halfSpan * 0.16;
-    minP = midP - halfSpan - pad;
-    maxP = midP + halfSpan + pad;
-
+    minP = midP - halfSpan - pad; maxP = midP + halfSpan + pad;
     const yOf = (p) => plotH - ((p - minP) / (maxP - minP)) * (plotH - 16) - 8;
 
     // MT5 dashed grid
-    ctx.strokeStyle = "#181d26";
-    ctx.lineWidth = 1;
-    ctx.setLineDash([3, 3]);
-    for (let i = 1; i <= 5; i++) {
-      const y = (plotH / 6) * i;
+    ctx.strokeStyle = "#2c313a"; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+    for (let i = 1; i <= 6; i++) {
+      const y = (plotH / 7) * i;
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(plotW, y); ctx.stroke();
-      const price = maxP - (y / plotH) * (maxP - minP);
-      ctx.fillStyle = "#6b7280";
-      ctx.font = "10px ui-monospace, monospace";
-      ctx.fillText(fmt(price), plotW + 6, y + 3);
+      ctx.fillStyle = "#9ca3af"; ctx.font = "10px ui-monospace, monospace";
+      ctx.fillText(fmt(maxP - (y / plotH) * (maxP - minP)), plotW + 6, y + 3);
     }
     for (let i = 1; i < 4; i++) {
       const x = (plotW / 4) * i;
@@ -528,23 +619,22 @@
     }
     ctx.setLineDash([]);
 
-    // MT5 OHLC Bar (default) or Candlestick
+    // OHLC Bar (MT5 default) or Candlestick
     const stepX = drawW / slice.length;
-    const bodyW = Math.max(2, stepX * 0.62);
     const tickW = Math.max(2, Math.min(6, stepX * 0.36));
+    const bodyW = Math.max(2, stepX * 0.62);
     slice.forEach((b, i) => {
       const x = i * stepX + stepX * 0.5;
       const yo = yOf(b[1]), yh = yOf(b[2]), yl = yOf(b[3]), yc = yOf(b[4]);
       const up = b[4] >= b[1];
-      ctx.strokeStyle = up ? "#e4e4e7" : "#9ca3af";
+      ctx.strokeStyle = up ? "#22c55e" : "#ef4444";
       if (state.candleStyle === "CANDLE") {
         ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(x, yh); ctx.lineTo(x, yl); ctx.stroke();
-        ctx.fillStyle = up ? "#f4f4f5" : "#272b35";
+        ctx.fillStyle = up ? "#16a34a" : "#dc2626";
         ctx.fillRect(x - bodyW / 2, Math.min(yo, yc), bodyW, Math.max(1.5, Math.abs(yc - yo)));
-        ctx.strokeRect(x - bodyW / 2, Math.min(yo, yc), bodyW, Math.max(1.5, Math.abs(yc - yo)));
       } else {
-        ctx.lineWidth = 1.25;
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
         ctx.moveTo(x, yh); ctx.lineTo(x, yl);
         ctx.moveTo(x - tickW, yo); ctx.lineTo(x, yo);
@@ -553,238 +643,184 @@
       }
     });
 
-    // EMA 20 & EMA 50
-    const drawLine = (series, color, width) => {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width;
-      ctx.beginPath();
-      slice.forEach((_, i) => {
-        const val = series[startIdx + i];
-        if (val == null) return;
-        const x = i * stepX + stepX * 0.5;
-        const y = yOf(val);
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-    };
-    drawLine(e20, "#d4d4d8", 1.4);
-    drawLine(e50, "#6b7280", 1.2);
+    if (state.emaOn) {
+      const drawLine = (series, color, width) => {
+        ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+        slice.forEach((_, i) => {
+          const val = series[startIdx + i];
+          if (val == null) return;
+          const x = i * stepX + stepX * 0.5, y = yOf(val);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+      drawLine(e20, "#38bdf8", 1.3);
+      drawLine(e50, "#f97316", 1.2);
+    }
 
-    // SL, TP1, TP2, TP3, NOW horizontal levels + right badges
+    // Horizontal levels + right axis badges
     const levels = [
-      { label: "SL", val: sl, color: "#71717a", dash: [5, 4] },
-      { label: "TP1", val: tp1, color: "#a1a1aa", dash: [4, 4] },
-      { label: "TP2", val: tp2, color: "#d4d4d8", dash: [3, 3] },
-      { label: "TP3", val: tp3, color: "#ffffff", dash: [2, 3] },
+      { label: "SL", val: sl, color: "#ef4444", dash: [5, 4] },
+      { label: "TP1", val: tp1, color: "#22c55e", dash: [4, 4] },
+      { label: "TP2", val: tp2, color: "#4ade80", dash: [3, 3] },
+      { label: "TP3", val: tp3, color: "#86efac", dash: [2, 3] },
       ...(pendVal != null ? [{ label: "PEND", val: pendVal, color: "#eab308", dash: [6, 3] }] : []),
-      { label: "NOW", val: now, color: "#f4f4f5", dash: [] }
+      { label: "NOW", val: now, color: "#06b6d4", dash: [] }
     ];
     for (const lv of levels) {
       const y = yOf(lv.val);
       if (y < 2 || y > plotH - 2) continue;
       ctx.save();
-      ctx.strokeStyle = lv.color;
-      ctx.lineWidth = lv.label === "NOW" ? 1.6 : 1.1;
-      ctx.setLineDash(lv.dash);
+      ctx.strokeStyle = lv.color; ctx.lineWidth = lv.label === "NOW" ? 1.5 : 1.1; ctx.setLineDash(lv.dash);
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(plotW, y); ctx.stroke();
       ctx.setLineDash([]);
-
-      ctx.fillStyle = lv.label === "NOW" ? "#f4f4f5" : "#141820";
+      ctx.fillStyle = lv.label === "NOW" ? "#0e7490" : "#111827";
       ctx.fillRect(plotW, y - 9, rightW, 18);
-      ctx.strokeStyle = lv.color;
-      ctx.strokeRect(plotW + 0.5, y - 8.5, rightW - 1, 17);
-      ctx.fillStyle = lv.label === "NOW" ? "#080a0d" : "#f4f4f6";
-      ctx.font = "bold 9.5px ui-monospace, monospace";
+      ctx.strokeStyle = lv.color; ctx.strokeRect(plotW + 0.5, y - 8.5, rightW - 1, 17);
+      ctx.fillStyle = "#f9fafb"; ctx.font = "bold 9.2px ui-monospace, monospace";
       ctx.fillText(`${lv.label} ${fmt(lv.val)}`, plotW + 4, y + 3);
       ctx.restore();
     }
 
-    // Bottom time axis
-    ctx.fillStyle = "#0f1217";
-    ctx.fillRect(0, plotH, w, bottomH);
-    ctx.fillStyle = "#8e96a6";
-    ctx.font = "10px ui-monospace, monospace";
-    const lastT = new Date(slice.at(-1)[0]).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false }).replace(".", ":");
-    ctx.fillText(`${state.sym} · ${state.tf} · ${isSell ? "BIAS SELL" : "BIAS BUY"}`, 8, plotH + 14);
-    ctx.fillText(`WIB ${lastT}`, plotW - 58, plotH + 14);
+    if (state.xhairOn && hoverIdx != null && slice[hoverIdx]) {
+      const cx = hoverIdx * stepX + stepX * 0.5;
+      const cy = hoverY != null ? Math.max(4, Math.min(plotH - 4, hoverY)) : yOf(slice[hoverIdx][4]);
+      ctx.save(); ctx.strokeStyle = "rgba(229,231,235,0.45)"; ctx.setLineDash([2, 2]);
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, plotH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(plotW, cy); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Bottom axis
+    ctx.fillStyle = "#0a0c0f"; ctx.fillRect(0, plotH, w, bottomH);
+    ctx.fillStyle = "#9ca3af"; ctx.font = "10px ui-monospace, monospace";
+    const t0 = new Date(slice[0][0]).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false }).replace(".", ":");
+    const t1 = new Date(slice.at(-1)[0]).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false }).replace(".", ":");
+    ctx.fillText(t0, 8, plotH + 14);
+    ctx.fillText(t1, plotW - 38, plotH + 14);
   }
 
-  // Touch/pointer pan, right-axis vertical scale drag & pinch zoom
+  // MT5 gesture handling
   const canvas = $("mt5Canvas");
-  let dragStartX = 0, dragStartY = 0, dragStartOffset = 0, dragStartScale = 1;
-  let dragMode = "NONE"; // "PAN" | "YSCALE"
-  let pinchStartDist = 0, pinchStartCount = 68;
-  let isDragging = false, activePointerId = null;
-
-  function isOnRightAxis(clientX) {
-    const rect = canvas.getBoundingClientRect();
-    const rightW = 78;
-    return (clientX - rect.left) >= (rect.width - rightW);
-  }
+  let dragging = false, activeId = null, startX = 0, startOffset = 0, pinchDist = 0, pinchCount = 64, lastAxisTap = 0;
 
   canvas.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "touch" && activePointerId !== null) return;
-    isDragging = true;
-    activePointerId = e.pointerId;
-    dragStartX = e.clientX;
-    dragStartY = e.clientY;
-    dragStartOffset = state.offset;
-    dragStartScale = state.yScale || 1;
-    dragMode = isOnRightAxis(e.clientX) ? "YSCALE" : "PAN";
+    const rect = canvas.getBoundingClientRect();
+    if ((e.clientX - rect.left) >= (rect.width - 78)) {
+      const nowMs = Date.now();
+      if (nowMs - lastAxisTap < 320) { state.yScale = 1.0; state.offset = 0; saveState(); draw(); }
+      lastAxisTap = nowMs; return;
+    }
+    dragging = true; activeId = e.pointerId; startX = e.clientX; startOffset = state.offset;
+    const plotW = Math.max(80, rect.width - 102);
+    const effCount = Math.max(20, Math.min(state.bars.length, state.viewCount));
+    hoverIdx = Math.max(0, Math.min(effCount - 1, Math.floor(((e.clientX - rect.left) / plotW) * effCount)));
+    hoverY = e.clientY - rect.top;
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    draw();
   });
   canvas.addEventListener("pointermove", (e) => {
-    if (!isDragging || e.pointerId !== activePointerId) return;
-    if (e.pointerType === "mouse" && !(e.buttons & 1)) return;
-    if (dragMode === "YSCALE") {
-      const dy = e.clientY - dragStartY;
-      // Drag down/up on right price axis to compress/expand vertical scale
-      state.yScale = Math.max(0.25, Math.min(4, +(dragStartScale * (1 - dy * 0.006)).toFixed(3)));
-      draw();
-      return;
-    }
-    const dx = e.clientX - dragStartX;
-    const step = (canvas.clientWidth || 400) / Math.max(20, state.viewCount);
+    const rect = canvas.getBoundingClientRect();
+    const plotW = Math.max(80, rect.width - 102);
     const effCount = Math.max(20, Math.min(state.bars.length, state.viewCount));
+    hoverIdx = Math.max(0, Math.min(effCount - 1, Math.floor(((e.clientX - rect.left) / plotW) * effCount)));
+    hoverY = e.clientY - rect.top;
+    if (!dragging || e.pointerId !== activeId) { draw(); return; }
+    const dx = e.clientX - startX;
     const maxOff = Math.max(0, state.bars.length - effCount);
-    // Swipe left (dx < 0) -> offset increases (scroll back into history)
-    state.offset = Math.max(0, Math.min(maxOff, dragStartOffset + Math.round(dx / step)));
+    state.offset = Math.max(0, Math.min(maxOff, startOffset - Math.round(dx / (plotW / effCount))));
     draw();
   });
-  const endDrag = (e) => {
-    if (e.pointerId === activePointerId) {
-      isDragging = false;
-      activePointerId = null;
-      dragMode = "NONE";
-      saveState();
-      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
-    }
-  };
-  canvas.addEventListener("pointerup", endDrag);
-  canvas.addEventListener("pointercancel", endDrag);
-
-  let touchStartX = 0, touchStartY = 0, touchStartOffset = 0, touchStartScale = 1, touchMode = "PAN";
+  const endDrag = (e) => { if (e.pointerId === activeId) { dragging = false; activeId = null; try { canvas.releasePointerCapture(e.pointerId); } catch (_) {} } };
+  canvas.addEventListener("pointerup", endDrag); canvas.addEventListener("pointercancel", endDrag);
   canvas.addEventListener("touchstart", (e) => {
-    if (e.touches.length === 1) {
-      const t = e.touches[0];
-      touchStartX = t.clientX;
-      touchStartY = t.clientY;
-      touchStartOffset = state.offset;
-      touchStartScale = state.yScale || 1;
-      touchMode = isOnRightAxis(t.clientX) ? "YSCALE" : "PAN";
-    } else if (e.touches.length === 2) {
-      pinchStartDist = Math.hypot(
-        e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
-      );
-      pinchStartCount = state.viewCount;
-    }
+    if (e.touches.length === 2) { dragging = false; pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); pinchCount = state.viewCount; }
   }, { passive: true });
   canvas.addEventListener("touchmove", (e) => {
-    if (e.touches.length === 1) {
-      const t = e.touches[0];
-      if (touchMode === "YSCALE") {
-        const dy = t.clientY - touchStartY;
-        state.yScale = Math.max(0.25, Math.min(4, +(touchStartScale * (1 - dy * 0.006)).toFixed(3)));
-        draw();
-        return;
-      }
-      const dx = t.clientX - touchStartX;
-      const step = (canvas.clientWidth || 400) / Math.max(20, state.viewCount);
-      const effCount = Math.max(20, Math.min(state.bars.length, state.viewCount));
-      const maxOff = Math.max(0, state.bars.length - effCount);
-      state.offset = Math.max(0, Math.min(maxOff, touchStartOffset + Math.round(dx / step)));
-      draw();
-    } else if (e.touches.length === 2 && pinchStartDist > 0) {
-      const dist = Math.hypot(
-        e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
-      );
-      const ratio = pinchStartDist / Math.max(10, dist);
-      state.viewCount = Math.max(22, Math.min(130, Math.round(pinchStartCount * ratio)));
-      draw();
+    if (e.touches.length === 2 && pinchDist > 0) {
+      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      state.viewCount = Math.max(22, Math.min(130, Math.round(pinchCount * (pinchDist / Math.max(10, d))))); draw();
     }
   }, { passive: true });
 
-  // Controls
-  document.querySelectorAll("#pairSeg button").forEach((b) => {
-    b.classList.toggle("active", b.dataset.sym === state.sym);
-    b.addEventListener("click", () => {
-      state.sym = b.dataset.sym;
+  // Tabs & toolbar
+  function switchView(id) {
+    state.tab = id;
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === id));
+    document.querySelectorAll(".mt5-tab").forEach((b) => b.classList.toggle("active", b.dataset.view === id));
+    saveState();
+    if (id === "viewCharts") requestAnimationFrame(draw);
+    if (id === "viewHistory") renderHist();
+  }
+  document.querySelectorAll(".mt5-tab").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
+  $("menuBtn").addEventListener("click", () => switchView("viewTrade"));
+
+  document.querySelectorAll(".quote-row").forEach((row) => {
+    row.addEventListener("click", () => {
+      state.sym = row.dataset.sym;
       if (state.sym === "XAUUSD" && state.bid > 10000) { state.bid = 3550.20; state.ask = 3550.65; }
       if (state.sym === "BTCUSD" && state.bid < 10000) { state.bid = 46791.91; state.ask = 46798.31; }
-      $("inBid").value = state.bid; $("inAsk").value = state.ask;
-      document.querySelectorAll("#pairSeg button").forEach((x) => x.classList.toggle("active", x === b));
-      state.offset = 0; saveState(); loadBars();
-    });
-  });
-  document.querySelectorAll("#tfSeg button").forEach((b) => {
-    b.classList.toggle("active", b.dataset.tf === state.tf);
-    b.addEventListener("click", () => {
-      state.tf = b.dataset.tf;
-      document.querySelectorAll("#tfSeg button").forEach((x) => x.classList.toggle("active", x === b));
-      state.offset = 0; saveState(); loadBars();
+      syncInputs(); state.offset = 0; saveState();
+      document.querySelectorAll(".quote-row").forEach((r) => r.classList.toggle("active", r === row));
+      switchView("viewCharts"); loadBars();
     });
   });
 
-  $("inBid").value = state.bid;
-  $("inAsk").value = state.ask;
-  $("inModal").value = state.modal;
-  $("inRisk").value = state.riskPct;
-  $("inSide").value = state.sideMode;
-  $("inStepMode").value = state.stepMode;
-
-  const bindInput = (id, fn) => $(id).addEventListener("input", () => { fn(); saveState(); draw(); });
-  bindInput("inBid", () => { state.bid = Number($("inBid").value) || 0; });
-  bindInput("inAsk", () => { state.ask = Number($("inAsk").value) || 0; });
-  bindInput("inModal", () => { state.modal = Math.max(1, Number($("inModal").value) || 50); });
-  bindInput("inRisk", () => { state.riskPct = Math.max(1, Math.min(100, Number($("inRisk").value) || 50)); });
-  bindInput("inSide", () => { state.sideMode = $("inSide").value; });
-  $("inPendMode").value = state.pendMode || "OFF";
-  $("inPendMult").value = state.pendMult ?? 0.6;
-  bindInput("inStepMode", () => { state.stepMode = $("inStepMode").value; });
-  bindInput("inPendMode", () => { state.pendMode = $("inPendMode").value; });
-  bindInput("inPendMult", () => { state.pendMult = Math.max(0.1, Number($("inPendMult").value) || 0.6); });
-
-  const styleBtn = $("styleBtn");
-  if (styleBtn) {
-    styleBtn.textContent = state.candleStyle === "CANDLE" ? "CNDL" : "BAR";
-    styleBtn.addEventListener("click", () => {
-      state.candleStyle = state.candleStyle === "CANDLE" ? "BAR" : "CANDLE";
-      styleBtn.textContent = state.candleStyle === "CANDLE" ? "CNDL" : "BAR";
-      saveState();
-      draw();
-    });
+  function syncInputs() {
+    $("inBid").value = state.bid; $("inAsk").value = state.ask; $("inModal").value = state.modal;
+    $("inRisk").value = state.riskPct; $("inSide").value = state.sideMode; $("inPend").value = state.pendMode;
+    $("tfCycleBtn").textContent = state.tf;
+    $("styleCycleBtn").textContent = state.candleStyle === "CANDLE" ? "▮" : "◫";
+    $("xhairBtn").classList.toggle("active", state.xhairOn);
+    $("emaBtn").classList.toggle("active", state.emaOn);
   }
-  $("syncBtn").addEventListener("click", loadBars);
-  $("resetBtn").addEventListener("click", () => { state.offset = 0; state.viewCount = 68; state.yScale = 1.0; saveState(); draw(); });
+  syncInputs();
+
+  const bind = (id, fn) => $(id).addEventListener("input", () => { fn(); saveState(); draw(); });
+  bind("inBid", () => { state.bid = Number($("inBid").value) || 0; });
+  bind("inAsk", () => { state.ask = Number($("inAsk").value) || 0; });
+  bind("inModal", () => { state.modal = Math.max(1, Number($("inModal").value) || 50); });
+  bind("inRisk", () => { state.riskPct = Math.max(1, Math.min(100, Number($("inRisk").value) || 50)); });
+  bind("inSide", () => { state.sideMode = $("inSide").value; });
+  bind("inPend", () => { state.pendMode = $("inPend").value; });
+
+  $("tfCycleBtn").addEventListener("click", () => {
+    state.tf = TFS[(TFS.indexOf(state.tf) + 1) % TFS.length];
+    state.offset = 0; syncInputs(); saveState(); loadBars();
+  });
+  $("styleCycleBtn").addEventListener("click", () => { state.candleStyle = state.candleStyle === "CANDLE" ? "BAR" : "CANDLE"; syncInputs(); saveState(); draw(); });
+  $("xhairBtn").addEventListener("click", () => { state.xhairOn = !state.xhairOn; syncInputs(); saveState(); draw(); });
+  $("emaBtn").addEventListener("click", () => { state.emaOn = !state.emaOn; syncInputs(); saveState(); draw(); });
+  $("feedBtn").addEventListener("click", loadBars); $("qSyncBtn").addEventListener("click", loadBars);
+  $("fitBtn").addEventListener("click", () => { state.offset = 0; state.viewCount = 64; state.yScale = 1.0; saveState(); draw(); });
+
+  $("lotMinus").addEventListener("click", () => { state.lot = Math.max(0.1, +(state.lot - 0.1).toFixed(1)); saveState(); draw(); });
+  $("lotPlus").addEventListener("click", () => { state.lot = Math.min(10, +(state.lot + 0.1).toFixed(1)); saveState(); draw(); });
+  $("qtSell").addEventListener("click", () => { state.sideMode = "SELL"; syncInputs(); saveState(); draw(); });
+  $("qtBuy").addEventListener("click", () => { state.sideMode = "BUY"; syncInputs(); saveState(); draw(); });
 
   $("copyBtn").addEventListener("click", async () => {
-    const txt = $("copyLine").textContent;
-    let ok = false;
+    const txt = $("copyLine").textContent; let ok = false;
     try { await navigator.clipboard.writeText(txt); ok = true; } catch (_) {}
-    if (!ok) {
-      const ta = document.createElement("textarea");
-      ta.value = txt; document.body.appendChild(ta); ta.select();
-      try { ok = document.execCommand("copy"); } catch (_) {}
-      document.body.removeChild(ta);
-    }
-    $("copyBtn").textContent = ok ? "✓" : "!";
-    setTimeout(() => { $("copyBtn").textContent = "Salin"; }, 1100);
+    if (!ok) { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand("copy"); } catch (_) {} document.body.removeChild(ta); }
+    $("copyBtn").textContent = ok ? "✓" : "!"; setTimeout(() => { $("copyBtn").textContent = "Salin"; }, 900);
   });
 
-  canvas.addEventListener("wheel", (e) => {
-    e.preventDefault();
-    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-    const effCount = Math.max(20, Math.min(state.bars.length, state.viewCount));
-    const maxOff = Math.max(0, state.bars.length - effCount);
-    state.offset = Math.max(0, Math.min(maxOff, state.offset + (delta > 0 ? 4 : -4)));
-    draw();
-  }, { passive: false });
+  function renderHist() {
+    const host = $("histList");
+    if (!hist.length) { host.innerHTML = '<div class="panel muted">Belum ada catatan.</div>'; return; }
+    host.innerHTML = hist.map((x) => `<div class="panel mono" style="font-size:0.7rem;"><div class="row-between"><strong>${x.line.split("|")[0]}</strong><span class="muted">${x.time}</span></div><div class="muted" style="margin-top:3px;">${x.line}</div></div>`).join("");
+  }
+  $("logBtn").addEventListener("click", () => {
+    const time = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false }).replace(".", ":");
+    hist.unshift({ time: `${time} WIB`, line: $("copyLine").textContent }); saveHist();
+    $("logBtn").textContent = "✓"; setTimeout(() => { $("logBtn").textContent = "Catat"; }, 800);
+  });
+  $("clearHistBtn").addEventListener("click", () => { hist = []; saveHist(); renderHist(); });
+
   window.addEventListener("resize", draw);
-  updateClock();
-  setInterval(updateClock, 15000);
-  loadBars();
+  switchView(state.tab || "viewCharts");
+  updateClock(); setInterval(updateClock, 15000); loadBars();
 })();
 </script>
 </body>
