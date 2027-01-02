@@ -70,6 +70,8 @@
     overflow-x:auto; white-space:nowrap;
   }
   .ohlc-strip strong { color:var(--text); font-weight:600; }
+  .ohlc-strip span { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  #resetZoomBtn { flex-shrink:0; }
   #echartsHost { width:100%; height:100%; }
 
   .order-pane { display:none; flex:1 1 auto; min-height:0; overflow-y:auto; flex-direction:column; gap:8px; }
@@ -362,13 +364,13 @@
     const plotLines = [];
     if (showLines) {
       if (Number.isFinite(nowPrice)) {
-        plotLines.push({ value: nowPrice, color: isLight ? "#0f172a" : "#e4e4e7", width: 1.2, dashStyle: "Dot", label: { text: `NOW ${nowPrice.toFixed(2)}`, align: "right", x: -4, style: { color: "#f4f4f5", backgroundColor: "#27272a", fontSize: "10px", fontFamily: "ui-monospace,monospace" } } });
+        plotLines.push({ value: nowPrice, color: isLight ? "#0f172a" : "#e4e4e7", width: 1.2, dashStyle: "Dot", label: { text: `NOW ${nowPrice.toFixed(2)}`, align: "left", x: 6, y: -3, style: { color: "#f4f4f5", backgroundColor: "#27272a", fontSize: "9px", fontFamily: "ui-monospace,monospace" } } });
       }
       if (state.order) {
         plotLines.push(
-          { value: state.sl, color: "#71717a", width: 1.3, dashStyle: "Dash", label: { text: `SL ${state.sl.toFixed(2)}`, align: "right", x: -4, style: { color: "#09090b", backgroundColor: "#71717a", fontSize: "10px", fontFamily: "ui-monospace,monospace" } } },
-          { value: state.order, color: "#f4f4f5", width: 1.6, dashStyle: "Solid", label: { text: `PEND ${state.order.toFixed(2)}`, align: "right", x: -4, style: { color: "#09090b", backgroundColor: "#f4f4f5", fontSize: "10px", fontFamily: "ui-monospace,monospace" } } },
-          { value: state.tp1, color: "#d4d4d8", width: 1.3, dashStyle: "Dash", label: { text: `TP1 ${state.tp1.toFixed(2)}`, align: "right", x: -4, style: { color: "#09090b", backgroundColor: "#d4d4d8", fontSize: "10px", fontFamily: "ui-monospace,monospace" } } }
+          { value: state.sl, color: "#71717a", width: 1.2, dashStyle: "Dash", label: { text: `SL ${state.sl.toFixed(2)}`, align: "left", x: 6, y: -3, style: { color: "#09090b", backgroundColor: "#71717a", fontSize: "9px", fontFamily: "ui-monospace,monospace" } } },
+          { value: state.order, color: "#f4f4f5", width: 1.5, dashStyle: "Solid", label: { text: `PEND ${state.order.toFixed(2)}`, align: "left", x: 6, y: -3, style: { color: "#09090b", backgroundColor: "#f4f4f5", fontSize: "9px", fontFamily: "ui-monospace,monospace" } } },
+          { value: state.tp1, color: "#d4d4d8", width: 1.2, dashStyle: "Dash", label: { text: `TP1 ${state.tp1.toFixed(2)}`, align: "left", x: 6, y: -3, style: { color: "#09090b", backgroundColor: "#d4d4d8", fontSize: "9px", fontFamily: "ui-monospace,monospace" } } }
         );
       }
     }
@@ -411,7 +413,7 @@
   function buildFallback(symbol, interval) {
     const step = TF_SEC[interval] || 300;
     const now = Math.floor(Date.now() / 1000);
-    const base = symbol === "BTCUSD" ? 49196 : 3551.2;
+    const base = symbol === "BTCUSD" ? 47170 : 3551.2;
     const amp = symbol === "BTCUSD" ? 140 : 3.2;
     let p = base;
     return Array.from({ length: 120 }, (_, i) => {
@@ -633,7 +635,7 @@
     $("riskDrawerBtn").classList.toggle("active", open);
   });
   $("resetZoomBtn").addEventListener("click", () => {
-    if (!ecChart) return;
+    if (!hcChart) return;
     renderHighcharts();
   });
   window.addEventListener("resize", () => { if (viewMode === "chart" && hcChart) hcChart.reflow(); });
