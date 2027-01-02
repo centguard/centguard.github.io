@@ -639,7 +639,7 @@
     if (dragMode === "YSCALE") {
       const dy = e.clientY - dragStartY;
       // Drag down/up on right price axis to compress/expand vertical scale
-      state.yScale = Math.max(0.25, Math.min(4, +(dragStartScale * (1 + dy * 0.006)).toFixed(3)));
+      state.yScale = Math.max(0.25, Math.min(4, +(dragStartScale * (1 - dy * 0.006)).toFixed(3)));
       draw();
       return;
     }
@@ -648,7 +648,7 @@
     const effCount = Math.max(20, Math.min(state.bars.length, state.viewCount));
     const maxOff = Math.max(0, state.bars.length - effCount);
     // Swipe left (dx < 0) -> offset increases (scroll back into history)
-    state.offset = Math.max(0, Math.min(maxOff, dragStartOffset - Math.round(dx / step)));
+    state.offset = Math.max(0, Math.min(maxOff, dragStartOffset + Math.round(dx / step)));
     draw();
   });
   const endDrag = (e) => {
@@ -685,7 +685,7 @@
       const t = e.touches[0];
       if (touchMode === "YSCALE") {
         const dy = t.clientY - touchStartY;
-        state.yScale = Math.max(0.25, Math.min(4, +(touchStartScale * (1 + dy * 0.006)).toFixed(3)));
+        state.yScale = Math.max(0.25, Math.min(4, +(touchStartScale * (1 - dy * 0.006)).toFixed(3)));
         draw();
         return;
       }
@@ -693,7 +693,7 @@
       const step = (canvas.clientWidth || 400) / Math.max(20, state.viewCount);
       const effCount = Math.max(20, Math.min(state.bars.length, state.viewCount));
       const maxOff = Math.max(0, state.bars.length - effCount);
-      state.offset = Math.max(0, Math.min(maxOff, touchStartOffset - Math.round(dx / step)));
+      state.offset = Math.max(0, Math.min(maxOff, touchStartOffset + Math.round(dx / step)));
       draw();
     } else if (e.touches.length === 2 && pinchStartDist > 0) {
       const dist = Math.hypot(
@@ -778,7 +778,7 @@
     const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
     const effCount = Math.max(20, Math.min(state.bars.length, state.viewCount));
     const maxOff = Math.max(0, state.bars.length - effCount);
-    state.offset = Math.max(0, Math.min(maxOff, state.offset + (delta > 0 ? -4 : 4)));
+    state.offset = Math.max(0, Math.min(maxOff, state.offset + (delta > 0 ? 4 : -4)));
     draw();
   }, { passive: false });
   window.addEventListener("resize", draw);
