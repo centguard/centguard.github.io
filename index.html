@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0d11" />
 <link rel="icon" type="image/png" sizes="32x32" href="./hashteak-01.png?v=3" />
 <link rel="apple-touch-icon" sizes="512x512" href="./hashteak-01.png?v=3" />
-<title>Analisa Chart v3.35 — CentGuard MT5 Data</title>
+<title>Analisa Chart v3.35 — CentGuard MT5 SS-Guard</title>
 <script src="https://code.highcharts.com/stock/highstock.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
@@ -674,6 +674,12 @@
   });
   $("ssApplyBtn").addEventListener("click", () => {
     const bid = Number($("ssBidInput").value), ask = Number($("ssAskInput").value), eq = Number($("ssEquityInput").value), sp = Number($("ssSpreadInput").value);
+    const sym = $("symbolSelect").value;
+    const maxSensible = sym === "BTCUSD" ? 300 : 8;
+    if (Number.isFinite(bid) && bid > 0 && Number.isFinite(ask) && ask > 0 && (ask - bid) > maxSensible) {
+      $("ssStatus").textContent = `Ditolak: selisih Ask-Bid (${(ask - bid).toFixed(2)}) terlalu besar untuk ${sym}.`;
+      return;
+    }
     if (Number.isFinite(eq) && eq >= 1000) $("equityCentInput").value = Math.round(eq);
     if (Number.isFinite(bid) && bid > 0) $("mt5RefInput").value = bid.toFixed(2);
     if (Number.isFinite(ask) && ask > 0) $("mt5AskInput").value = ask.toFixed(2);
@@ -683,14 +689,42 @@
   });
   $("ssFile").addEventListener("change", async (e) => {
     const f = e.target.files?.[0];
-    if (!f || typeof Tesseract === "undefined") return;
-    $("ssStatus").textContent = "Membaca SS...";
-    const out = await Tesseract.recognize(f, "eng");
-    const nums = (out?.data?.text || "").match(/\d{4,6}(?:\.\d{1,2})?/g) || [];
-    if (nums[0]) $("ssBidInput").value = Number(nums[0]).toFixed(2);
-    if (nums[1]) $("ssAskInput").value = Number(nums[1]).toFixed(2);
+    if (!f) return;
+    const thumb = $("ssThumb");
+    if (thumb) {
+      if (thumb.dataset.objUrl) URL.revokeObjectURL(thumb.dataset.objUrl);
+      const url = URL.createObjectURL(f);
+      thumb.dataset.objUrl = url;
+      thumb.src = url;
+    }
     $("ssPanel").classList.add("show");
-    $("ssStatus").textContent = "Cek angka lalu klik Terapkan.";
+    if (typeof Tesseract === "undefined") {
+      $("ssStatus").textContent = "Preview siap. Isi Bid/Ask manual lalu klik Terapkan.";
+      return;
+    }
+    $("ssStatus").textContent = "Membaca SS...";
+    try {
+      const out = await Tesseract.recognize(f, "eng");
+      const sym = $("symbolSelect").value;
+      const expected = sym === "BTCUSD" ? 47170 : 3551;
+      const rawNums = ((out?.data?.text || "").match(/\d{3,6}(?:\.\d{1,2})?/g) || [])
+        .map(Number)
+        .filter((n) => Number.isFinite(n) && n > expected * 0.65 && n < expected * 1.35);
+      if (rawNums.length >= 2) {
+        const [a, b] = rawNums.sort((x, y) => x - y);
+        $("ssBidInput").value = a.toFixed(2);
+        $("ssAskInput").value = b.toFixed(2);
+        const diff = b - a;
+        const maxSensible = sym === "BTCUSD" ? 300 : 8;
+        $("ssStatus").textContent = diff > maxSensible
+          ? `Peringatan OCR: selisih ${diff.toFixed(2)} tidak wajar. Koreksi Bid/Ask sebelum Terapkan.`
+          : "Cek angka lalu klik Terapkan.";
+      } else {
+        $("ssStatus").textContent = "OCR kurang yakin untuk " + sym + ". Isi Bid/Ask manual lalu klik Terapkan.";
+      }
+    } catch (_) {
+      $("ssStatus").textContent = "Gagal OCR. Isi Bid/Ask manual lalu klik Terapkan.";
+    }
   });
 
   document.querySelectorAll("#tfGroup button").forEach((b) => b.addEventListener("click", () => {
