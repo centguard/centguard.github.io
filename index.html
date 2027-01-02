@@ -69,6 +69,17 @@
     font-family:ui-monospace,monospace; font-size:0.68rem; color:var(--muted);
     overflow-x:auto; white-space:nowrap;
   }
+  .mt5-quote-bar {
+    display:flex; align-items:center; justify-content:space-between; gap:6px;
+    padding:4px 8px; border-bottom:1px solid var(--border); background:var(--panel);
+    font-family:ui-monospace,monospace; font-size:0.69rem;
+  }
+  .mt5-quote-bar .q-side {
+    flex:1; display:flex; align-items:center; justify-content:space-between;
+    padding:3px 7px; border-radius:6px; border:1px solid var(--border); background:var(--panel-2);
+  }
+  .mt5-quote-bar .q-side strong { font-size:0.74rem; }
+  .mt5-quote-bar .q-mid { color:var(--muted); font-size:0.66rem; padding:0 4px; white-space:nowrap; }
   .ohlc-strip strong { color:var(--text); font-weight:600; }
   .ohlc-strip span { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
   #resetZoomBtn { flex-shrink:0; }
@@ -192,7 +203,12 @@
       <span id="ohlcTxt">Siap</span>
       <button type="button" id="resetZoomBtn" style="padding:2px 6px;font-size:0.66rem;">Reset Zoom</button>
     </div>
-    <div id="hcHost" style="height:calc(100% - 27px);"></div>
+    <div class="mt5-quote-bar" id="mt5QuoteBar">
+      <div class="q-side"><span>BID</span><strong id="qBidTxt">-</strong></div>
+      <div class="q-mid" id="qSpreadTxt">SP -</div>
+      <div class="q-side"><span>ASK</span><strong id="qAskTxt">-</strong></div>
+    </div>
+    <div id="hcHost" style="height:calc(100% - 55px);"></div>
   </div>
 
   <div class="order-pane" id="orderPane">
@@ -360,6 +376,14 @@
     const rLast = lastRows[lastIdx];
     const tLast = new Date(rLast.time * 1000).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" });
     $("ohlcTxt").innerHTML = `${tf} · <strong>${tLast}</strong> · O ${rLast.open.toFixed(2)} H ${rLast.high.toFixed(2)} L ${rLast.low.toFixed(2)} C ${rLast.close.toFixed(2)} · E12 ${Number(ema12Arr[lastIdx]).toFixed(2)} E34 ${Number(ema34Arr[lastIdx]).toFixed(2)}`;
+    const spVal = Math.max(0.01, Number($("spreadInput").value) || 0.20);
+    const bidRaw = Number($("mt5RefInput").value);
+    const askRaw = Number($("mt5AskInput").value);
+    const effBid = (Number.isFinite(bidRaw) && bidRaw > 0) ? bidRaw : nowPrice;
+    const effAsk = (Number.isFinite(askRaw) && askRaw > 0) ? askRaw : (effBid + spVal);
+    $("qBidTxt").textContent = effBid.toFixed(2);
+    $("qAskTxt").textContent = effAsk.toFixed(2);
+    $("qSpreadTxt").textContent = `SP ${spVal.toFixed(2)}`;
 
     const plotLines = [];
     if (showLines) {
