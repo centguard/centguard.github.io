@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0d11" />
 <link rel="icon" type="image/png" sizes="32x32" href="./hashteak-01.png?v=3" />
 <link rel="apple-touch-icon" sizes="512x512" href="./hashteak-01.png?v=3" />
-<title>Analisa Chart v3.35 — CentGuard MT5 Auto-Role SS</title>
+<title>Analisa Chart v3.35 — CentGuard MT5 Crop-OCR SS</title>
 <script src="https://code.highcharts.com/stock/highstock.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
@@ -731,6 +731,52 @@
     });
   }
 
+  async function cropImageForRole(file, role, sym) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        try {
+          let sx = 0, sy = 0, sw = img.width, sh = img.height;
+          if (role === "quote") {
+            // Focus on right/mid quote column & active pair band
+            sx = Math.floor(img.width * 0.35);
+            sw = Math.floor(img.width * 0.65);
+            if (sym === "BTCUSD") {
+              sy = Math.floor(img.height * 0.25);
+              sh = Math.floor(img.height * 0.32);
+            } else {
+              sy = Math.floor(img.height * 0.42);
+              sh = Math.floor(img.height * 0.30);
+            }
+          } else if (role === "equity") {
+            // Focus on lower/summary area where balance/equity sits
+            sy = Math.floor(img.height * 0.45);
+            sh = Math.floor(img.height * 0.50);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, sw * 2);
+          canvas.height = Math.max(1, sh * 2);
+          const ctx = canvas.getContext("2d");
+          ctx.filter = "grayscale(1) contrast(1.6)";
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob((blob) => {
+            URL.revokeObjectURL(url);
+            resolve(blob || file);
+          }, "image/png");
+        } catch (_) {
+          URL.revokeObjectURL(url);
+          resolve(file);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(file);
+      };
+      img.src = url;
+    });
+  }
+
   async function scanSingleSs(idx) {
     const item = ssBatchData[idx];
     if (!item || !item.file || typeof Tesseract === "undefined") return;
@@ -740,7 +786,10 @@
 
     $("ssStatus").textContent = `Membaca SS${idx + 1} (${item.role})...`;
     try {
-      const out = await Tesseract.recognize(item.file, "eng");
+      const targetInput = (item.role === "quote" || item.role === "equity")
+        ? await cropImageForRole(item.file, item.role, sym)
+        : item.file;
+      const out = await Tesseract.recognize(targetInput, "eng");
       const txt = out?.data?.text || "";
       if (!item.manualRole) {
         item.role = detectSsRole(txt, idx);
@@ -752,7 +801,7 @@
       item.bid = null; item.ask = null; item.spread = null; item.equity = null; item.pts = null;
 
       if (item.role === "quote") {
-        const quotes = nums.filter((n) => n > expected * 0.65 && n < expected * 1.35).sort((a, b) => a - b);
+        const quotes = nums.filter((n) => n > expected * 0.94 && n < expected * 1.06).sort((a, b) => a - b);
         if (quotes.length >= 2) {
           let bestDiff = Infinity, a = quotes[0], b = quotes[1];
           for (let k = 0; k < quotes.length - 1; k++) {
