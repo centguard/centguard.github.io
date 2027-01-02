@@ -7,12 +7,12 @@
 <script src="https://code.highcharts.com/stock/highstock.js"></script>
 <style>
   :root, [data-theme="dark"] {
-    --bg:#090b10; --panel:#111520; --panel-2:#171c2b; --border:#242c3d;
-    --text:#f3f4f6; --muted:#9ca3af; --accent:#f59e0b;
-    --sell:#ef4444; --buy:#22c55e; --entry:#2563eb;
-    --ok-bg:rgba(16,185,129,.12); --ok-bd:rgba(16,185,129,.35);
-    --warn-bg:rgba(245,158,11,.12); --warn-bd:rgba(245,158,11,.35);
-    --bad-bg:rgba(239,68,68,.14); --bad-bd:rgba(239,68,68,.40);
+    --bg:#0b0d11; --panel:#12151c; --panel-2:#191d26; --border:#2a303c;
+    --text:#f4f4f5; --muted:#9ca3af; --accent:#e4e4e7;
+    --sell:#d4d4d8; --buy:#f4f4f5; --entry:#e4e4e7;
+    --ok-bg:rgba(244,244,245,.08); --ok-bd:rgba(212,212,216,.35);
+    --warn-bg:rgba(161,161,170,.10); --warn-bd:rgba(161,161,170,.32);
+    --bad-bg:rgba(113,113,122,.14); --bad-bd:rgba(161,161,170,.38);
   }
   [data-theme="light"] {
     --bg:#eef2f7; --panel:#ffffff; --panel-2:#f1f5f9; --border:#cbd5e1;
@@ -63,9 +63,9 @@
     background:var(--ok-bg); border:1px solid var(--ok-bd); border-radius:12px; padding:10px 12px;
     font-size:0.78rem; line-height:1.35;
   }
-  .conn-banner strong { color:#34d399; display:block; }
+  .conn-banner strong { color:#e4e4e7; display:block; }
   .conn-banner code { font-family:ui-monospace,monospace; color:var(--text); }
-  .conn-close { background:none; border:none; color:#34d399; text-decoration:underline; font-size:0.76rem; cursor:pointer; padding:0; }
+  .conn-close { background:none; border:none; color:#e4e4e7; text-decoration:underline; font-size:0.76rem; cursor:pointer; padding:0; }
 
   .mode-strip {
     display:flex; align-items:center; justify-content:space-between; gap:8px;
@@ -100,14 +100,14 @@
   }
   .warn-box {
     background:var(--warn-bg); border:1px solid var(--warn-bd); border-radius:10px;
-    padding:9px 12px; font-size:0.78rem; color:#fbbf24; font-weight:600;
+    padding:9px 12px; font-size:0.78rem; color:#d4d4d8; font-weight:600;
   }
 
   .sig-card { display:flex; flex-direction:column; gap:8px; }
   .sig-top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
   .sig-left { display:flex; gap:10px; align-items:flex-start; }
   .sig-badge-ico {
-    width:36px; height:36px; border-radius:10px; background:rgba(239,68,68,.14); border:1px solid rgba(239,68,68,.35);
+    width:36px; height:36px; border-radius:10px; background:#191d26; border:1px solid #52525b;
     color:var(--sell); display:flex; align-items:center; justify-content:center; font-weight:900; flex-shrink:0;
   }
   .sig-side { font-size:0.95rem; font-weight:900; color:var(--sell); }
@@ -116,14 +116,14 @@
   .sig-turbo { font-size:0.74rem; color:var(--accent); font-weight:800; }
   .badge-row { display:flex; gap:5px; flex-wrap:wrap; margin-top:4px; }
   .tag { padding:2px 7px; border-radius:6px; font-size:0.68rem; font-weight:800; }
-  .tag.rr { background:rgba(245,158,11,.18); color:#fbbf24; border:1px solid rgba(245,158,11,.35); }
-  .tag.exp { background:var(--bad-bg); color:#fca5a5; border:1px solid var(--bad-bd); }
+  .tag.rr { background:rgba(245,158,11,.18); color:#d4d4d8; border:1px solid rgba(245,158,11,.35); }
+  .tag.exp { background:var(--bad-bg); color:#d4d4d8; border:1px solid var(--bad-bd); }
   .exp-box {
     background:var(--bad-bg); border:1px solid var(--bad-bd); border-radius:10px;
     padding:6px 10px; text-align:center; font-family:ui-monospace,monospace;
   }
-  .exp-box small { display:block; font-size:0.64rem; color:#fca5a5; }
-  .exp-box strong { font-size:0.78rem; color:#fecaca; }
+  .exp-box small { display:block; font-size:0.64rem; color:#d4d4d8; }
+  .exp-box strong { font-size:0.78rem; color:#f4f4f5; }
   .copy-ico {
     width:32px; height:32px; border-radius:8px; border:1px solid var(--border);
     background:var(--panel-2); color:var(--text); cursor:pointer; font-size:0.8rem;
@@ -133,8 +133,8 @@
     display:flex; align-items:center; justify-content:space-between; gap:8px;
     background:var(--panel-2); border:1px solid var(--border); border-radius:10px; padding:9px 12px;
   }
-  .score-row .ask { color:#38bdf8; font-weight:700; }
-  .score-row .bid { color:#fbbf24; font-weight:700; }
+  .score-row .ask { color:#d4d4d8; font-weight:700; }
+  .score-row .bid { color:#d4d4d8; font-weight:700; }
   .score-num { font-size:1.35rem; font-weight:900; font-family:ui-monospace,monospace; color:var(--accent); }
 
   .sub-toggle { display:grid; grid-template-columns:1fr 1fr; gap:6px; background:var(--panel); border:1px solid var(--border); border-radius:11px; padding:4px; }
@@ -188,7 +188,7 @@
     border:1px solid var(--border); background:var(--panel-2); border-radius:11px; padding:11px 12px;
     cursor:pointer; margin-top:8px;
   }
-  .mode-opt.active { border-color:var(--accent); background:rgba(245,158,11,.08); }
+  .mode-opt.active { border-color:var(--accent); background:rgba(228,228,231,.08); }
   .mode-opt strong { display:block; font-size:0.86rem; }
   .mode-opt small { color:var(--muted); font-size:0.75rem; line-height:1.4; display:block; margin-top:2px; }
 
@@ -210,15 +210,6 @@
     background:var(--panel-2); color:var(--text); font-size:0.74rem; font-weight:700; cursor:pointer; text-align:center;
   }
   .pat-btn.active { background:var(--accent); color:#09090b; border-color:var(--accent); }
-
-  .plan-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-top:8px; }
-  .plan-btn {
-    border:1px solid var(--border); background:var(--panel-2); border-radius:9px; padding:8px;
-    text-align:center; cursor:pointer;
-  }
-  .plan-btn.active { border-color:var(--accent); background:rgba(245,158,11,.12); }
-  .plan-btn small { display:block; color:var(--muted); font-size:0.7rem; }
-  .plan-btn strong { font-size:0.82rem; font-family:ui-monospace,monospace; }
 </style>
 </head>
 <body>
@@ -255,7 +246,7 @@
 
   <div class="conn-banner" id="connBanner">
     <div>
-      <strong>✓ Terhubung ke gemini-3.5-flash-lite (4.10 dtk)</strong>
+      <strong>✓ Feed API / Twelve Data Proxy (Fallback Lokal)</strong>
       <div id="connMsg">Balasan: <code>"KONEKSI OK"</code></div>
     </div>
     <button type="button" class="conn-close" id="connClose">Tutup</button>
@@ -277,7 +268,7 @@
         <h2>Data Pasar Otomatis</h2>
         <span>150 candle/TF</span>
       </div>
-      <div style="font-size:0.78rem; color:var(--muted);">Sumber: <strong style="color:var(--accent);" id="srcPair">Twelve Data API · BTC/USD</strong></div>
+      <div style="font-size:0.78rem; color:var(--muted);">Sumber: <strong style="color:var(--accent);" id="srcPair">Twelve Data (via Proxy) · BTC/USD</strong></div>
 
       <div style="margin-top:10px;" class="section-head">
         <span style="font-weight:700; color:var(--text);">Pilih Timeframe</span>
@@ -336,7 +327,7 @@
 
     <div class="warn-box" style="background:var(--panel); color:var(--muted); border-color:var(--border); font-weight:400;">
       <div>Sumber: <strong style="color:var(--text);">Twelve Data</strong> · Candle terakhir: <strong style="color:var(--text);" id="candleTime">02 Jan 2027, 13.56 WIB</strong></div>
-      <div style="color:#fbbf24; margin-top:2px;">Harga bisa berbeda dengan broker Anda.</div>
+      <div style="color:#d4d4d8; margin-top:2px;">Harga bisa berbeda dengan broker Anda.</div>
     </div>
 
     <div class="score-row">
@@ -365,8 +356,8 @@
     </div>
 
     <div class="ema-footer">
-      <div class="ema-box"><span style="color:#38bdf8; font-weight:700;">EMA 20</span><strong id="ema20Val">46947.91</strong></div>
-      <div class="ema-box"><span style="color:#fbbf24; font-weight:700;">EMA 50</span><strong id="ema50Val">47047.26</strong></div>
+      <div class="ema-box"><span style="color:#d4d4d8; font-weight:700;">EMA 20</span><strong id="ema20Val">46947.91</strong></div>
+      <div class="ema-box"><span style="color:#d4d4d8; font-weight:700;">EMA 50</span><strong id="ema50Val">47047.26</strong></div>
     </div>
   </div>
 
@@ -446,37 +437,7 @@
       <div class="pattern-grid" id="patternGrid">
         <button type="button" class="pat-btn active">Otomatis (Terbaik)</button>
         <button type="button" class="pat-btn">Trend Continuation</button>
-        <button type="button" class="pat-btn">Sweep Reversal</button>
         <button type="button" class="pat-btn">Breakout Retest</button>
-        <button type="button" class="pat-btn">Order Block Mitigation</button>
-        <button type="button" class="pat-btn">Fair Value Gap Fill</button>
-        <button type="button" class="pat-btn">Breaker Block Reversal</button>
-        <button type="button" class="pat-btn">Quasimodo / QM Reversal</button>
-        <button type="button" class="pat-btn">Double Top / Bottom</button>
-        <button type="button" class="pat-btn">Head & Shoulders</button>
-        <button type="button" class="pat-btn">Wyckoff Spring / Upthrust</button>
-        <button type="button" class="pat-btn">Flag / Pennant</button>
-        <button type="button" class="pat-btn">Pin Bar / Engulfing</button>
-        <button type="button" class="pat-btn">Silver Bullet Killzone</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <div>
-          <strong style="font-size:0.88rem;">💳 Perpanjang Akun</strong>
-          <small style="display:block; color:var(--muted);">Aktif s/d 29 Mar 2027, 18.58 WIB</small>
-        </div>
-        <span style="color:#34d399; font-size:0.76rem; font-weight:700;">Sisa 87 hari</span>
-      </div>
-      <div class="plan-grid" id="planGrid">
-        <div class="plan-btn" data-price="20000"><small>Harian</small><strong>Rp 20.000</strong></div>
-        <div class="plan-btn" data-price="100000"><small>Mingguan</small><strong>Rp 100.000</strong></div>
-        <div class="plan-btn active" data-price="200000"><small>Bulanan</small><strong>Rp 200.000</strong></div>
-      </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:0.8rem;">
-        <span>Jumlah <input type="number" id="planQty" value="1" min="1" style="width:54px; padding:4px 6px; border-radius:6px; border:1px solid var(--border); background:var(--panel-2); color:var(--text); font-family:ui-monospace,monospace;" /> bulan</span>
-        <div style="text-align:right;"><small style="display:block; color:var(--muted);">Estimasi Total</small><strong style="color:var(--accent);" id="planTotal">Rp 200.000</strong></div>
       </div>
     </div>
   </div>
@@ -485,19 +446,14 @@
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  let sym = "BTCUSD", tf = "M15", turboOn = true, planPrice = 200000;
+  let sym = "BTCUSD", tf = "M15", turboOn = true;
   let historyItems = [
     { pair: "BTCUSD", mode: "AUTO TURBO SELL", status: "KEDALUWARSA", time: "Sab, 02 Jan 2027, 13.57 WIB", score: "75%", entry: "46948.43", sl: "47040.00", rr: "1.07", tp1: "46850.00", tp2: "46750.00" },
-    { pair: "XAUUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Sab, 02 Jan 2027, 13.56 WIB", score: "72%", entry: "3575.80", sl: "3575.30", rr: "1.10", tp1: "3576.35", tp2: "3576.85" },
-    { pair: "BTCUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Jum, 01 Jan 2027, 18.33 WIB", score: "75%", entry: "49551.14", sl: "49490.00", rr: "1.29", tp1: "49630.00", tp2: "49700.00" },
-    { pair: "XAUUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Jum, 01 Jan 2027, 18.32 WIB", score: "68%", entry: "3575.84", sl: "3575.50", rr: "1.06", tp1: "3576.20", tp2: "3576.50" },
-    { pair: "XAUUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Jum, 01 Jan 2027, 11.41 WIB", score: "68%", entry: "3575.80", sl: "3575.50", rr: "1.33", tp1: "3576.20", tp2: "3576.50" },
-    { pair: "BTCUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Jum, 01 Jan 2027, 09.26 WIB", score: "72%", entry: "49303.82", sl: "49210.00", rr: "1.03", tp1: "49400.00", tp2: "49500.00" },
-    { pair: "BTCUSD", mode: "AUTO TURBO SELL", status: "KEDALUWARSA", time: "Kam, 31 Des 2026, 22.10 WIB", score: "70%", entry: "49710.00", sl: "49820.00", rr: "1.12", tp1: "49580.00", tp2: "49450.00" },
-    { pair: "XAUUSD", mode: "AUTO TURBO SELL", status: "KEDALUWARSA", time: "Kam, 31 Des 2026, 19.05 WIB", score: "74%", entry: "3582.10", sl: "3585.00", rr: "1.20", tp1: "3578.60", tp2: "3575.00" },
-    { pair: "BTCUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Rab, 30 Des 2026, 16.40 WIB", score: "69%", entry: "48920.00", sl: "48810.00", rr: "1.08", tp1: "49040.00", tp2: "49160.00" },
-    { pair: "XAUUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Rab, 30 Des 2026, 14.15 WIB", score: "71%", entry: "3564.40", sl: "3561.20", rr: "1.15", tp1: "3568.10", tp2: "3572.00" }
+    { pair: "XAUUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Sab, 02 Jan 2027, 13.56 WIB", score: "72%", entry: "3575.80", sl: "3575.30", rr: "1.10", tp1: "3576.35", tp2: "3576.85" }
   ];
+
+  const FEED_PROXY = "https://analisa-proxy.qc-8a2.workers.dev/api/market";
+  let lastSourceLabel = "Simulasi Lokal";
 
   function genBars(symbol, interval) {
     const step = interval === "M1" ? 60000 : interval === "M5" ? 300000 : 900000;
@@ -521,6 +477,35 @@
     return bars;
   }
 
+  async function fetchMarketBars(symbol, interval) {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 5000);
+    try {
+      const url = `${FEED_PROXY}?provider=twelvedata&symbol=${encodeURIComponent(symbol)}&tfs=${encodeURIComponent(interval)}`;
+      const res = await fetch(url, { signal: ac.signal });
+      if (res.ok) {
+        const json = await res.json();
+        const vals = (json?.timeframes?.[interval] || Object.values(json?.timeframes || {})[0])?.values;
+        if (Array.isArray(vals) && vals.length > 20) {
+          const step = interval === "M1" ? 60000 : interval === "M5" ? 300000 : 900000;
+          const now = Date.now();
+          const rows = vals.slice(-150).map((v, idx) => {
+            const parsed = Date.parse(v.datetime || "");
+            const t = Number.isFinite(parsed) ? parsed : now - (vals.length - 1 - idx) * step;
+            const c = Number(v.close), o = Number(v.open ?? c);
+            return [t, +o.toFixed(2), +(Number(v.high ?? Math.max(o, c))).toFixed(2), +(Number(v.low ?? Math.min(o, c))).toFixed(2), +c.toFixed(2)];
+          }).filter((x) => Number.isFinite(x[4])).sort((a, b) => a[0] - b[0]);
+          if (rows.length > 20) {
+            lastSourceLabel = "Twelve Data (Proxy)";
+            return rows;
+          }
+        }
+      }
+    } catch (_) {} finally { clearTimeout(timer); }
+    lastSourceLabel = "Simulasi Lokal (Fallback)";
+    return genBars(symbol, interval);
+  }
+
   function emaSeries(closes, period) {
     const k = 2 / (period + 1);
     const out = [closes[0]];
@@ -534,15 +519,16 @@
 
   function renderHistory() {
     const host = $("histContainer");
+    const hTitle = document.querySelector("#paneHistory h2");
+    if (hTitle) hTitle.textContent = `🕒 History Analisa (${historyItems.length})`;
     if (!historyItems.length) {
       host.innerHTML = '<div class="card" style="color:var(--muted); font-size:0.8rem;">Belum ada history analisa.</div>';
       return;
     }
-    const hTitle = document.querySelector("#paneHistory h2"); if (hTitle) hTitle.textContent = `🕒 History Analisa (${historyItems.length})`;
     host.innerHTML = historyItems.map((it) => `
       <div class="hist-card">
         <div class="hist-top">
-          <span>${it.pair} <span style="color:var(--accent);">${it.mode}</span> · <span style="color:#fca5a5; font-size:0.7rem;">${it.status}</span></span>
+          <span>${it.pair} <span style="color:var(--accent);">${it.mode}</span> · <span style="color:#d4d4d8; font-size:0.7rem;">${it.status}</span></span>
           <span style="color:var(--accent); font-family:ui-monospace,monospace;">${it.score}</span>
         </div>
         <div style="font-size:0.72rem; color:var(--muted);">${it.time}</div>
@@ -552,8 +538,8 @@
           <div class="chip"><span>RR*</span><strong>${it.rr}</strong></div>
         </div>
         <div class="grid-2" style="font-family:ui-monospace,monospace; font-size:0.74rem;">
-          <div class="chip"><span style="color:#34d399;">TP1</span><strong>${it.tp1}</strong></div>
-          <div class="chip"><span style="color:#34d399;">TP2</span><strong>${it.tp2}</strong></div>
+          <div class="chip"><span style="color:#e4e4e7;">TP1</span><strong>${it.tp1}</strong></div>
+          <div class="chip"><span style="color:#e4e4e7;">TP2</span><strong>${it.tp2}</strong></div>
         </div>
       </div>
     `).join("");
@@ -562,18 +548,16 @@
   function renderRisk() {
     const modal = Math.max(1, Number($("inModal").value) || 50);
     const pct = Math.max(1, Math.min(100, Number($("inRiskPct").value) || 50));
-    const maxLoss = (modal * pct) / 100;
-    $("maxLossTxt").textContent = `Maks Rugi $${maxLoss.toFixed(2)}`;
+    $("maxLossTxt").textContent = `Maks Rugi $${((modal * pct) / 100).toFixed(2)}`;
     $("riskPairSub").textContent = sym === "BTCUSD" ? "BTCUSD Exness Standard (1 BTC/lot)" : "XAUUSD Simulasi (100 oz/lot)";
   }
 
-  function renderPlan() {
-    const qty = Math.max(1, Number($("planQty").value) || 1);
-    $("planTotal").textContent = "Rp " + (planPrice * qty).toLocaleString("id-ID");
-  }
-
-  function renderChartAndHasil() {
-    const ohlc = genBars(sym, tf);
+  async function renderChartAndHasil() {
+    const ohlc = await fetchMarketBars(sym, tf);
+    const srcNoteStrong = document.querySelector("#paneHasil .warn-box strong");
+    if (srcNoteStrong) srcNoteStrong.textContent = lastSourceLabel;
+    const barSrcEl = document.querySelector("#paneChart .section-head span");
+    if (barSrcEl) barSrcEl.textContent = `${ohlc.length} candle/TF`;
     const closes = ohlc.map((d) => d[4]);
     const e20s = emaSeries(closes, 20);
     const e50s = emaSeries(closes, 50);
@@ -585,7 +569,6 @@
     const tp1 = sym === "BTCUSD" ? 46850 : 3545;
     const tp2 = sym === "BTCUSD" ? 46750 : 3538;
 
-    $("srcPair").textContent = sym === "BTCUSD" ? "Simulasi Lokal · BTC/USD" : "Simulasi Lokal · XAU/USD";
     $("sigSide").textContent = side;
     $("sigSide").className = "sig-side" + (isSell ? "" : " buy");
     $("sigSub").textContent = `${side} NOW`;
@@ -597,7 +580,7 @@
 
     const isLight = document.documentElement.getAttribute("data-theme") === "light";
     Highcharts.stockChart("hcPlot", {
-      chart: { backgroundColor: isLight ? "#f8fafc" : "#0b0e14", animation: false, panning: { enabled: true, type: "x" }, zooming: { pinchType: "x", mouseWheel: { enabled: true, type: "x" } } },
+      chart: { backgroundColor: isLight ? "#f8fafc" : "#0b0d11", animation: false, panning: { enabled: true, type: "x" }, zooming: { pinchType: "x", mouseWheel: { enabled: true, type: "x" } } },
       credits: { enabled: false },
       rangeSelector: { enabled: false },
       navigator: { enabled: false },
@@ -606,24 +589,24 @@
       xAxis: { lineColor: isLight ? "#cbd5e1" : "#242c3d", labels: { style: { color: "#9ca3af", fontSize: "10px" } } },
       yAxis: {
         opposite: true,
-        gridLineColor: isLight ? "#e2e8f0" : "#171d29",
+        gridLineColor: isLight ? "#e2e8f0" : "#1a1f29",
         labels: { style: { color: "#9ca3af", fontSize: "10px", fontFamily: "ui-monospace,monospace" } },
         plotBands: [
-          { from: Math.min(entry, sl), to: Math.max(entry, sl), color: "rgba(239,68,68,0.08)" },
-          { from: Math.min(tp2, entry), to: Math.max(tp2, entry), color: "rgba(34,197,94,0.07)" }
+          { from: Math.min(entry, sl), to: Math.max(entry, sl), color: "rgba(212,212,216,0.08)" },
+          { from: Math.min(tp2, entry), to: Math.max(tp2, entry), color: "rgba(244,244,245,0.06)" }
         ],
         plotLines: [
-          { value: sl, color: "#ef4444", width: 1.5, dashStyle: "Dash", label: badgeLabel(`SL  ${sl.toFixed(2)}`, "#dc2626", "#fff") },
-          { value: entry, color: "#3b82f6", width: 1.5, label: badgeLabel(`Entry ${entry.toFixed(2)}`, "#2563eb", "#fff") },
-          { value: closes.at(-1), color: "#ef4444", width: 1.2, dashStyle: "Dot", label: badgeLabel(`${closes.at(-1).toFixed(2)}`, "#ef4444", "#fff") },
-          { value: tp1, color: "#22c55e", width: 1.4, dashStyle: "Dash", label: badgeLabel(`TP1 ${tp1.toFixed(2)}`, "#16a34a", "#fff") },
-          { value: tp2, color: "#15803d", width: 1.2, dashStyle: "Dash", label: badgeLabel(`TP2 ${tp2.toFixed(2)}`, "#15803d", "#fff") }
+          { value: sl, color: "#ef4444", width: 1.5, dashStyle: "Dash", label: badgeLabel(`SL  ${sl.toFixed(2)}`, "#27272a", "#f4f4f5") },
+          { value: entry, color: "#3b82f6", width: 1.5, label: badgeLabel(`Entry ${entry.toFixed(2)}`, "#e4e4e7", "#09090b") },
+          { value: closes.at(-1), color: "#ef4444", width: 1.2, dashStyle: "Dot", label: badgeLabel(`${closes.at(-1).toFixed(2)}`, "#52525b", "#f4f4f5") },
+          { value: tp1, color: "#22c55e", width: 1.4, dashStyle: "Dash", label: badgeLabel(`TP1 ${tp1.toFixed(2)}`, "#d4d4d8", "#09090b") },
+          { value: tp2, color: "#15803d", width: 1.2, dashStyle: "Dash", label: badgeLabel(`TP2 ${tp2.toFixed(2)}`, "#a1a1aa", "#09090b") }
         ]
       },
       series: [
-        { type: "candlestick", name: sym, data: ohlc, upColor: "#22c55e", upLineColor: "#22c55e", color: "#ef4444", lineColor: "#ef4444" },
-        { type: "line", name: "EMA20", data: ohlc.map((d, i) => [d[0], +e20s[i].toFixed(2)]), color: "#f59e0b", lineWidth: 1.6, enableMouseTracking: false },
-        { type: "line", name: "EMA50", data: ohlc.map((d, i) => [d[0], +e50s[i].toFixed(2)]), color: "#38bdf8", lineWidth: 1.6, enableMouseTracking: false }
+        { type: "candlestick", name: sym, data: ohlc, upColor: "#f4f4f5", upLineColor: "#f4f4f5", color: "#18181b", lineColor: "#d4d4d8" },
+        { type: "line", name: "EMA20", data: ohlc.map((d, i) => [d[0], +e20s[i].toFixed(2)]), color: "#e4e4e7", lineWidth: 1.5, enableMouseTracking: false },
+        { type: "line", name: "EMA50", data: ohlc.map((d, i) => [d[0], +e50s[i].toFixed(2)]), color: "#71717a", lineWidth: 1.4, enableMouseTracking: false }
       ]
     });
   }
@@ -638,7 +621,6 @@
     if (tab === "hasil") renderChartAndHasil();
     if (tab === "risk") renderRisk();
     if (tab === "history") renderHistory();
-    if (tab === "setup") renderPlan();
   }
 
   document.querySelectorAll("#navTabs button").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
@@ -684,13 +666,6 @@
     document.querySelectorAll("#patternGrid .pat-btn").forEach((x) => x.classList.remove("active"));
     b.classList.add("active");
   }));
-  document.querySelectorAll("#planGrid .plan-btn").forEach((b) => b.addEventListener("click", () => {
-    planPrice = Number(b.dataset.price) || 200000;
-    document.querySelectorAll("#planGrid .plan-btn").forEach((x) => x.classList.remove("active"));
-    b.classList.add("active");
-    renderPlan();
-  }));
-  $("planQty").addEventListener("input", renderPlan);
   ["inModal", "inRiskPct"].forEach((id) => $(id).addEventListener("input", renderRisk));
 
   $("themeBtn").addEventListener("click", () => {
@@ -713,7 +688,6 @@
 
   renderRisk();
   renderHistory();
-  renderPlan();
 })();
 </script>
 </body>
