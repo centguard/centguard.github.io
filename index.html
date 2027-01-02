@@ -3,272 +3,480 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="theme-color" content="#0b0d11" />
-<link rel="icon" type="image/png" sizes="32x32" href="./hashteak-01.png?v=3" />
-<link rel="apple-touch-icon" sizes="512x512" href="./hashteak-01.png?v=3" />
-<title>Analisa Chart v3.35 — CentGuard MT5 Crop-OCR SS</title>
+<title>Analisa Chart Otomatis</title>
 <script src="https://code.highcharts.com/stock/highstock.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
   :root, [data-theme="dark"] {
-    --bg:#0b0d11; --panel:#12151c; --panel-2:#191d26; --border:#2a303c;
-    --text:#f4f4f5; --muted:#9ca3af; --active-bg:#e4e4e7; --active-fg:#09090b;
-    --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b; --info:#38bdf8;
+    --bg:#090b10; --panel:#111520; --panel-2:#171c2b; --border:#242c3d;
+    --text:#f3f4f6; --muted:#9ca3af; --accent:#f59e0b;
+    --sell:#ef4444; --buy:#22c55e; --entry:#2563eb;
+    --ok-bg:rgba(16,185,129,.12); --ok-bd:rgba(16,185,129,.35);
+    --warn-bg:rgba(245,158,11,.12); --warn-bd:rgba(245,158,11,.35);
+    --bad-bg:rgba(239,68,68,.14); --bad-bd:rgba(239,68,68,.40);
   }
   [data-theme="light"] {
-    --bg:#e5e7eb; --panel:#f8fafc; --panel-2:#eef2f6; --border:#cbd5e1;
-    --text:#0f172a; --muted:#475569; --active-bg:#334155; --active-fg:#f8fafc;
-    --ok:#16a34a; --bad:#dc2626; --warn:#d97706; --info:#0284c7;
+    --bg:#eef2f7; --panel:#ffffff; --panel-2:#f1f5f9; --border:#cbd5e1;
+    --text:#0f172a; --muted:#475569; --accent:#d97706;
+    --sell:#dc2626; --buy:#16a34a; --entry:#2563eb;
+    --ok-bg:rgba(22,163,74,.10); --ok-bd:rgba(22,163,74,.30);
+    --warn-bg:rgba(217,119,6,.10); --warn-bd:rgba(217,119,6,.30);
+    --bad-bg:rgba(220,38,38,.10); --bad-bd:rgba(220,38,38,.30);
   }
   * { box-sizing:border-box; }
-  html, body { margin:0; height:100dvh; overflow:hidden; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; }
+  html, body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; }
+  .app { max-width:520px; margin:0 auto; padding:10px; display:flex; flex-direction:column; gap:8px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:10px 12px; }
 
-  .wrap { max-width:1080px; height:100dvh; margin:0 auto; padding:4px; display:flex; flex-direction:column; gap:4px; overflow:hidden; }
-  .hdr {
-    display:flex; flex-direction:column; gap:3px;
-    background:var(--panel); border:1px solid var(--border); border-radius:9px;
-    padding:5px 7px; flex-shrink:0;
-  }
-  .hdr-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-  .brand { display:inline-flex; align-items:center; gap:7px; min-width:0; }
-  .logo-box {
-    width:26px; height:26px; border-radius:7px; background:#f4f4f5; border:1px solid #52525b;
-    padding:2px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; font-size:0.72rem; font-weight:800; color:#09090b;
-  }
-  .logo-box img { width:100%; height:100%; object-fit:contain; display:block; }
-  .brand-title { font-size:0.86rem; font-weight:800; line-height:1.1; white-space:nowrap; }
-  .brand-sub { font-size:0.68rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .hdr-sub {
-    display:flex; align-items:center; justify-content:space-between; gap:6px;
-    padding-top:5px; border-top:1px solid var(--border);
-    overflow-x:auto; white-space:nowrap;
+  .hdr { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .hdr h1 { margin:0; font-size:0.96rem; font-weight:800; line-height:1.2; }
+  .hdr small { color:var(--muted); font-size:0.74rem; font-family:ui-monospace,monospace; }
+  .icon-btns { display:flex; gap:6px; }
+  .icon-btn {
+    width:34px; height:34px; border-radius:9px; border:1px solid var(--border);
+    background:var(--panel-2); color:var(--text); font-size:0.9rem; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center;
   }
 
-  .bar {
-    display:flex; flex-wrap:nowrap; gap:4px; align-items:center; justify-content:space-between;
-    background:var(--panel); border:1px solid var(--border); border-radius:9px; padding:4px 6px; flex-shrink:0; overflow-x:auto;
+  .subbar { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  .clock-pair { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:0.78rem; color:var(--muted); font-family:ui-monospace,monospace; }
+  .seg { display:inline-flex; background:var(--panel-2); border:1px solid var(--border); border-radius:9px; padding:2px; gap:2px; }
+  .seg button {
+    border:none; background:transparent; color:var(--muted); padding:4px 9px; border-radius:7px;
+    font-size:0.74rem; font-weight:700; cursor:pointer;
   }
-  .group { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
-  select, button, input {
-    background:var(--panel-2); color:var(--text); border:1px solid var(--border);
-    border-radius:6px; padding:4px 6px; font-size:0.7rem; font-weight:600; white-space:nowrap;
+  .seg button.active { background:var(--accent); color:#09090b; }
+  .pill-btn {
+    border:1px solid var(--border); background:var(--panel-2); color:var(--text);
+    padding:6px 10px; border-radius:9px; font-size:0.75rem; font-weight:700; cursor:pointer;
   }
-  button { cursor:pointer; }
-  button.active { background:var(--active-bg); color:var(--active-fg); border-color:var(--active-bg); }
-  .view-tabs { display:flex; gap:6px; align-items:center; justify-content:space-between; flex-wrap:wrap; flex-shrink:0; }
+  .pill-btn.primary { background:var(--accent); color:#09090b; border-color:var(--accent); font-weight:800; }
 
-  .chart-box {
-    width:100%; flex:1 1 100%; min-height:68dvh;
-    border:1px solid var(--border); border-radius:9px; overflow:hidden; background:var(--panel);
-    position:relative;
+  .nav-tabs { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:4px; }
+  .nav-tabs button {
+    border:none; background:transparent; color:var(--muted); padding:8px 4px; border-radius:8px;
+    font-size:0.76rem; font-weight:700; cursor:pointer;
   }
-  .chart-box.hidden-view { display:none; }
-  .ohlc-strip {
-    display:flex; align-items:center; justify-content:space-between; gap:6px;
-    padding:2px 6px; border-bottom:1px solid var(--border); background:var(--panel-2);
-    font-family:ui-monospace,monospace; font-size:0.65rem; color:var(--muted);
-    overflow:hidden; white-space:nowrap;
-  }
-  .mt5-quote-bar {
-    display:flex; align-items:center; justify-content:space-between; gap:4px;
-    padding:2px 6px; border-bottom:1px solid var(--border); background:var(--panel);
-    font-family:ui-monospace,monospace; font-size:0.65rem;
-  }
-  .mt5-quote-bar .q-side {
-    flex:1; display:flex; align-items:center; justify-content:space-between;
-    padding:3px 7px; border-radius:6px; border:1px solid var(--border); background:var(--panel-2);
-  }
-  .mt5-quote-bar .q-side strong { font-size:0.74rem; }
-  .mt5-quote-bar .q-mid { color:var(--muted); font-size:0.66rem; padding:0 4px; white-space:nowrap; }
-  .ohlc-strip strong { color:var(--text); font-weight:600; }
-  .ohlc-strip span { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
-  #echartsHost { width:100%; height:100%; }
+  .nav-tabs button.active { background:var(--panel-2); color:var(--text); border:1px solid var(--border); }
 
-  .order-pane { display:none; flex:1 1 auto; min-height:0; overflow-y:auto; flex-direction:column; gap:8px; }
-  .order-pane.show { display:flex; }
-
-  .boxes { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
-  .risk-drawer { display:none; gap:8px; }
-  .risk-drawer.show { display:grid; }
-  @media (max-width:680px) { .boxes { grid-template-columns:repeat(2,1fr); } }
-  .box { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:9px 11px; }
-  .box small { display:block; color:var(--muted); font-size:0.7rem; text-transform:uppercase; }
-  .box strong { display:block; margin-top:2px; font-size:1rem; font-family:ui-monospace,monospace; font-variant-numeric:tabular-nums; }
-  .tag { display:inline-block; margin-top:4px; padding:2px 7px; border-radius:999px; font-size:0.68rem; font-weight:700; }
-  .tag.bad { color:#fca5a5; background:rgba(239,68,68,.16); }
-  .tag.ok { color:#86efac; background:rgba(34,197,94,.16); }
-  .tag.warn { color:#fcd34d; background:rgba(245,158,11,.16); }
-  .tag.info { color:#7dd3fc; background:rgba(56,189,248,.16); }
-
-  .foot {
-    display:grid; gap:10px;
-    background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px 12px;
-    font-size:0.8rem; font-family:ui-monospace,monospace;
+  .conn-banner {
+    display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+    background:var(--ok-bg); border:1px solid var(--ok-bd); border-radius:12px; padding:10px 12px;
+    font-size:0.78rem; line-height:1.35;
   }
-  .foot-summary { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
-  @media (max-width:680px) { .foot-summary { grid-template-columns:repeat(2,1fr); } }
-  .foot-card { background:var(--panel-2); border:1px solid var(--border); border-radius:8px; padding:7px 9px; }
-  .foot-card small { display:block; color:var(--muted); font-family:system-ui,sans-serif; font-size:0.68rem; text-transform:uppercase; }
-  .foot-card strong { display:block; margin-top:2px; font-size:0.95rem; }
-  .foot-meta { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between; color:var(--muted); font-family:system-ui,sans-serif; font-size:0.74rem; }
-  .foot-inputs { display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:8px; align-items:end; }
-  .field { display:grid; gap:3px; }
-  .field label { color:var(--muted); font-family:system-ui,sans-serif; font-size:0.7rem; }
-  .foot input { width:100%; padding:6px 8px; }
-  .foot-actions { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:flex-end; }
-  .muted { color:var(--muted); font-family:system-ui,sans-serif; font-size:0.74rem; }
+  .conn-banner strong { color:#34d399; display:block; }
+  .conn-banner code { font-family:ui-monospace,monospace; color:var(--text); }
+  .conn-close { background:none; border:none; color:#34d399; text-decoration:underline; font-size:0.76rem; cursor:pointer; padding:0; }
 
-  .ss-panel {
-    display:none; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;
-    background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:8px 10px; flex-shrink:0;
+  .mode-strip {
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    background:var(--panel); border:1px solid var(--border); border-radius:11px; padding:9px 12px;
+    font-size:0.78rem; color:var(--muted);
   }
-  .ss-panel.show { display:flex; }
-  .ss-thumb-wrap { display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; }
-  .ss-thumb-wrap.active .ss-thumb { outline:2px solid var(--active-bg); }
-  .ss-thumb { width:78px; height:50px; object-fit:cover; border-radius:6px; border:1px solid var(--border); background:var(--panel-2); }
-  .ss-role-sel {
-    font-size:0.6rem; font-family:ui-monospace,monospace; color:var(--text);
-    background:var(--panel-2); border:1px solid var(--border); border-radius:4px;
-    padding:1px 3px; max-width:78px;
+  .mode-strip strong { color:var(--text); }
+  .mode-strip .acc { color:var(--accent); }
+  .link-btn { background:none; border:none; color:var(--accent); font-weight:700; cursor:pointer; padding:0; font-size:0.78rem; }
+
+  .dual-btns { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .dual-btns button {
+    padding:11px 10px; border-radius:11px; border:1px solid var(--border);
+    background:var(--panel); color:var(--text); font-weight:800; font-size:0.82rem; cursor:pointer;
   }
-  .ss-fields { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
-  .ss-fields input { width:105px; padding:5px 7px; font-size:0.78rem; }
+  .dual-btns button.active { background:var(--accent); color:#09090b; border-color:var(--accent); }
+
+  .section-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:4px; }
+  .section-head h2 { margin:0; font-size:0.9rem; font-weight:800; }
+  .section-head span { font-size:0.75rem; color:var(--muted); font-family:ui-monospace,monospace; }
+
+  .tf-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px; }
+  .tf-card-btn {
+    padding:11px 8px; border-radius:10px; border:1px solid var(--border);
+    background:var(--panel-2); color:var(--muted); font-weight:800; font-size:0.82rem; cursor:pointer;
+  }
+  .tf-card-btn.active { background:var(--accent); color:#09090b; border-color:var(--accent); }
+
+  .info-box {
+    background:var(--panel-2); border:1px solid var(--border); border-radius:10px;
+    padding:10px 12px; font-size:0.76rem; color:var(--muted); line-height:1.5;
+  }
+  .warn-box {
+    background:var(--warn-bg); border:1px solid var(--warn-bd); border-radius:10px;
+    padding:9px 12px; font-size:0.78rem; color:#fbbf24; font-weight:600;
+  }
+
+  .sig-card { display:flex; flex-direction:column; gap:8px; }
+  .sig-top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+  .sig-left { display:flex; gap:10px; align-items:flex-start; }
+  .sig-badge-ico {
+    width:36px; height:36px; border-radius:10px; background:rgba(239,68,68,.14); border:1px solid rgba(239,68,68,.35);
+    color:var(--sell); display:flex; align-items:center; justify-content:center; font-weight:900; flex-shrink:0;
+  }
+  .sig-side { font-size:0.95rem; font-weight:900; color:var(--sell); }
+  .sig-side.buy { color:var(--buy); }
+  .sig-sub { font-size:0.78rem; font-weight:700; color:var(--text); }
+  .sig-turbo { font-size:0.74rem; color:var(--accent); font-weight:800; }
+  .badge-row { display:flex; gap:5px; flex-wrap:wrap; margin-top:4px; }
+  .tag { padding:2px 7px; border-radius:6px; font-size:0.68rem; font-weight:800; }
+  .tag.rr { background:rgba(245,158,11,.18); color:#fbbf24; border:1px solid rgba(245,158,11,.35); }
+  .tag.exp { background:var(--bad-bg); color:#fca5a5; border:1px solid var(--bad-bd); }
+  .exp-box {
+    background:var(--bad-bg); border:1px solid var(--bad-bd); border-radius:10px;
+    padding:6px 10px; text-align:center; font-family:ui-monospace,monospace;
+  }
+  .exp-box small { display:block; font-size:0.64rem; color:#fca5a5; }
+  .exp-box strong { font-size:0.78rem; color:#fecaca; }
+  .copy-ico {
+    width:32px; height:32px; border-radius:8px; border:1px solid var(--border);
+    background:var(--panel-2); color:var(--text); cursor:pointer; font-size:0.8rem;
+  }
+
+  .score-row {
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    background:var(--panel-2); border:1px solid var(--border); border-radius:10px; padding:9px 12px;
+  }
+  .score-row .ask { color:#38bdf8; font-weight:700; }
+  .score-row .bid { color:#fbbf24; font-weight:700; }
+  .score-num { font-size:1.35rem; font-weight:900; font-family:ui-monospace,monospace; color:var(--accent); }
+
+  .sub-toggle { display:grid; grid-template-columns:1fr 1fr; gap:6px; background:var(--panel); border:1px solid var(--border); border-radius:11px; padding:4px; }
+  .sub-toggle button {
+    border:none; background:transparent; color:var(--muted); padding:7px; border-radius:8px;
+    font-size:0.8rem; font-weight:700; cursor:pointer;
+  }
+  .sub-toggle button.active { background:var(--panel-2); color:var(--text); border:1px solid var(--border); }
+
+  .tf-bar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .tf-btn {
+    border:1px solid var(--border); background:var(--panel-2); color:var(--text);
+    padding:5px 10px; border-radius:8px; font-size:0.76rem; font-weight:800; cursor:pointer;
+  }
+  .tf-btn.active { background:var(--accent); color:#09090b; border-color:var(--accent); }
+
+  .chart-shell { position:relative; border:1px solid var(--border); border-radius:12px; overflow:hidden; background:#0b0e14; height:410px; }
+  #hcPlot { width:100%; height:100%; }
+  .tv-mark {
+    position:absolute; left:10px; bottom:28px; z-index:5; pointer-events:none;
+    font-size:0.82rem; font-weight:900; color:rgba(243,244,246,.85);
+    background:rgba(11,14,20,.65); padding:2px 6px; border-radius:6px;
+  }
+  .ema-footer { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .ema-box {
+    background:var(--panel); border:1px solid var(--border); border-radius:10px;
+    padding:8px 11px; display:flex; justify-content:space-between; align-items:center;
+    font-family:ui-monospace,monospace; font-size:0.78rem;
+  }
+
+  .pane { display:none; }
+  .pane.show { display:flex; flex-direction:column; gap:8px; }
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .field { display:flex; flex-direction:column; gap:4px; }
+  .field label { font-size:0.72rem; color:var(--muted); }
+  .field input, .field select {
+    width:100%; background:var(--panel-2); color:var(--text); border:1px solid var(--border);
+    border-radius:8px; padding:8px 10px; font-family:ui-monospace,monospace; font-size:0.8rem;
+  }
+
+  .hist-head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+  .hist-card {
+    background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:11px 12px;
+    display:flex; flex-direction:column; gap:7px;
+  }
+  .hist-top { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.8rem; font-weight:800; }
+  .hist-chips { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; font-family:ui-monospace,monospace; font-size:0.74rem; }
+  .chip { background:var(--panel-2); border:1px solid var(--border); border-radius:7px; padding:5px 7px; display:flex; justify-content:space-between; }
+
+  .mode-opt {
+    border:1px solid var(--border); background:var(--panel-2); border-radius:11px; padding:11px 12px;
+    cursor:pointer; margin-top:8px;
+  }
+  .mode-opt.active { border-color:var(--accent); background:rgba(245,158,11,.08); }
+  .mode-opt strong { display:block; font-size:0.86rem; }
+  .mode-opt small { color:var(--muted); font-size:0.75rem; line-height:1.4; display:block; margin-top:2px; }
+
+  .switch-row { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .switch {
+    width:46px; height:26px; border-radius:999px; background:var(--accent); border:none;
+    position:relative; cursor:pointer; flex-shrink:0;
+  }
+  .switch::after {
+    content:""; position:absolute; top:3px; right:3px; width:20px; height:20px;
+    border-radius:50%; background:#09090b; transition:transform .15s;
+  }
+  .switch.off { background:var(--panel-2); border:1px solid var(--border); }
+  .switch.off::after { transform:translateX(-20px); background:var(--muted); }
+
+  .pattern-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:8px; }
+  .pat-btn {
+    padding:9px 8px; border-radius:9px; border:1px solid var(--border);
+    background:var(--panel-2); color:var(--text); font-size:0.74rem; font-weight:700; cursor:pointer; text-align:center;
+  }
+  .pat-btn.active { background:var(--accent); color:#09090b; border-color:var(--accent); }
+
+  .plan-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-top:8px; }
+  .plan-btn {
+    border:1px solid var(--border); background:var(--panel-2); border-radius:9px; padding:8px;
+    text-align:center; cursor:pointer;
+  }
+  .plan-btn.active { border-color:var(--accent); background:rgba(245,158,11,.12); }
+  .plan-btn small { display:block; color:var(--muted); font-size:0.7rem; }
+  .plan-btn strong { font-size:0.82rem; font-family:ui-monospace,monospace; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="hdr">
-    <div class="hdr-top">
-      <div class="brand">
-        <span class="logo-box"><img src="./hashteak-01.png?v=3" alt="CG" onerror="this.style.display='none'; this.parentElement.textContent='CG';" /></span>
-        <div style="min-width:0;">
-          <div class="brand-title">CentGuard</div>
-          <div class="brand-sub" id="clockSub">02 Jan 2027 • SS-Only</div>
-        </div>
-      </div>
-      <div class="group">
-        <button type="button" id="runBtn">Update</button>
-        <button type="button" id="copyBtn">Salin</button>
-        <button type="button" id="themeBtn">☾</button>
-      </div>
+<div class="app">
+  <div class="card hdr">
+    <div>
+      <h1>Analisa Chart Otomatis</h1>
+      <small>Analisa Otomatis</small>
     </div>
-    <div class="hdr-sub">
-      <input type="hidden" id="symbolSelect" value="XAUUSD" />
-      <div class="group" id="pairGroup">
-        <button type="button" data-symbol="XAUUSD" class="active">XAU</button>
-        <button type="button" data-symbol="BTCUSD">BTC</button>
-      </div>
-      <div class="group" id="tfGroup">
-        <button type="button" data-tf="M5" class="active">M5</button>
-        <button type="button" data-tf="M15">M15</button>
-        <button type="button" data-tf="H1">H1</button>
-        <button type="button" data-tf="H4">H4</button>
-      </div>
-    </div>
-  </header>
-
-  <div class="bar">
-    <div class="group">
-      <button type="button" id="ssBtn">Import SS</button>
-      <input type="file" id="ssFile" accept="image/*" multiple style="display:none;" />
-      <button type="button" id="linesBtn" class="active">Garis</button>
-      <button type="button" id="anchorMt5Btn">Anchor</button>
-      <button type="button" id="ssOnlyBtn" class="active" title="Kunci input dari SS saja">SS-Only</button>
-    </div>
-    <div class="view-tabs">
-      <div class="group" id="viewGroup">
-        <button type="button" data-view="chart" class="active">Chart</button>
-        <button type="button" data-view="order">Order</button>
-      </div>
-      <button type="button" id="riskDrawerBtn">Risiko</button>
+    <div class="icon-btns">
+      <button type="button" class="icon-btn" id="themeBtn" title="Tema">☀</button>
+      <button type="button" class="icon-btn" id="refreshBtn" title="Refresh">↻</button>
     </div>
   </div>
 
-  <div class="ss-panel" id="ssPanel">
-    <div class="group">
-      <div id="ssThumbs" class="group" style="gap:4px;"><img id="ssThumb" class="ss-thumb" alt="Preview SS MT5" /></div>
-      <div>
-        <div style="font-size:0.78rem; font-weight:700;">Auto-Baca SS MT5 (Full SS OCR — Cek Ulang Sebelum Order)</div>
-        <div class="muted" id="ssStatus">Pilih screenshot MT5 untuk membaca Bid, Ask, dan Spread.</div>
+  <div class="card subbar">
+    <div class="clock-pair">
+      <span id="clockTxt">02 Jan 2027 · 14:01</span>
+      <div class="seg" id="pairSeg">
+        <button type="button" data-sym="XAUUSD">XAUUSD</button>
+        <button type="button" data-sym="BTCUSD" class="active">BTCUSD</button>
       </div>
     </div>
-    <div class="ss-fields">
-      <input type="number" id="ssBidInput" placeholder="Bid" step="0.01" />
-      <input type="number" id="ssAskInput" placeholder="Ask" step="0.01" />
-      <input type="number" id="ssPtsInput" placeholder="Pts (mis. 640)" step="1" min="0" />
-      <input type="number" id="ssSpreadInput" placeholder="Spread" step="0.01" />
-      <input type="number" id="ssEquityInput" placeholder="Equity (cent)" step="100000" />
-      <button type="button" id="ssScanActiveBtn">Baca SS Aktif</button>
-      <button type="button" id="ssApplyBtn">Terapkan</button>
-      <button type="button" id="ssCloseBtn">Tutup</button>
-      <button type="button" id="ssClearBtn">Hapus</button>
+    <button type="button" class="pill-btn" id="connBtn">🛜 Tes Koneksi</button>
+  </div>
+
+  <div class="nav-tabs" id="navTabs">
+    <button type="button" data-tab="chart" class="active">Chart</button>
+    <button type="button" data-tab="hasil">Hasil</button>
+    <button type="button" data-tab="risk">Risk</button>
+    <button type="button" data-tab="history">History</button>
+    <button type="button" data-tab="setup">Setup</button>
+  </div>
+
+  <div class="conn-banner" id="connBanner">
+    <div>
+      <strong>✓ Terhubung ke gemini-3.5-flash-lite (4.10 dtk)</strong>
+      <div id="connMsg">Balasan: <code>"KONEKSI OK"</code></div>
+    </div>
+    <button type="button" class="conn-close" id="connClose">Tutup</button>
+  </div>
+
+  <div class="pane show" id="paneChart">
+    <div class="mode-strip">
+      <div>Mode: <strong>Candlestick + Indikator</strong> · Pola: <strong>Otomatis</strong> · <span class="acc" id="turboLabel">Turbo (M1+...</span></div>
+      <button type="button" class="link-btn" id="goSetupBtn">Ubah</button>
+    </div>
+
+    <div class="dual-btns">
+      <button type="button" class="active" id="autoDataBtn">🗄 Data Otomatis</button>
+      <button type="button" id="uploadImgBtn">⬆ Upload Gambar</button>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <h2>Data Pasar Otomatis</h2>
+        <span>150 candle/TF</span>
+      </div>
+      <div style="font-size:0.78rem; color:var(--muted);">Sumber: <strong style="color:var(--accent);" id="srcPair">Twelve Data API · BTC/USD</strong></div>
+
+      <div style="margin-top:10px;" class="section-head">
+        <span style="font-weight:700; color:var(--text);">Pilih Timeframe</span>
+        <span>3 aktif</span>
+      </div>
+      <div class="tf-grid" id="tfCardGrid">
+        <button type="button" class="tf-card-btn" data-tf="H4">H4</button>
+        <button type="button" class="tf-card-btn" data-tf="H1">H1</button>
+        <button type="button" class="tf-card-btn" data-tf="M30">M30</button>
+        <button type="button" class="tf-card-btn active" data-tf="M15">M15</button>
+        <button type="button" class="tf-card-btn" data-tf="M5">M5 *</button>
+        <button type="button" class="tf-card-btn" data-tf="M1">M1 *</button>
+      </div>
+      <div style="font-size:0.74rem; color:var(--accent); margin-top:8px;">* Mode Turbo wajib M1 & M5 (M15 opsional sebagai filter arah).</div>
+
+      <div class="info-box" style="margin-top:10px;">
+        <div>Indikator dihitung di server: <strong style="color:var(--text);">EMA 20, EMA 50, RSI 14, ATR 14</strong></div>
+        <div>Cache data: M1 selama 30 detik, timeframe lain 2 menit.</div>
+      </div>
+
+      <div class="warn-box" style="margin-top:8px;">⚠ Harga bisa berbeda dengan broker Anda.</div>
+
+      <button type="button" class="pill-btn primary" id="ambilAnalisaBtn" style="width:100%; margin-top:10px; padding:12px;">
+        🗄 Ambil & Analisa (M15, M5, M1)
+      </button>
     </div>
   </div>
 
-  <div class="chart-box" id="chartHost">
-    <div class="ohlc-strip" id="ohlcStrip">
-      <span id="ohlcTxt">Siap</span>
-    </div>
-    <div class="mt5-quote-bar" id="mt5QuoteBar">
-      <div class="q-side"><span>BID</span><strong id="qBidTxt">-</strong></div>
-      <div class="q-mid" id="qSpreadTxt">SP -</div>
-      <div class="q-side"><span>ASK</span><strong id="qAskTxt">-</strong></div>
-    </div>
-    <div id="hcHost" style="height:calc(100% - 48px);"></div>
-  </div>
-
-  <div class="order-pane" id="orderPane">
-    <div class="boxes">
-      <div class="box"><small>Sinyal (Pending)</small><strong id="signalVal">-</strong><span class="tag bad" id="gateTag">TAHAN</span></div>
-      <div class="box"><small>Harga Order</small><strong id="orderVal">-</strong></div>
-      <div class="box"><small>SL</small><strong id="slVal">-</strong></div>
-      <div class="box"><small>TP (1 / 2 / 3)</small><strong id="tpVal">-</strong></div>
-    </div>
-
-    <div class="foot">
-      <div class="foot-summary">
-        <div class="foot-card">
-          <small>Lot Cent (Pakai Min)</small>
-          <strong id="lotVal">0.00</strong>
-          <span class="tag info" id="tierTag">STOP 0.00x</span>
-        </div>
-        <div class="foot-card">
-          <small>Saran Aman (SL)</small>
-          <strong id="saranLotVal">0.00</strong>
-          <span class="muted">Plafon Cap</span>
-        </div>
-        <div class="foot-card">
-          <small>Est. Rugi di SL (Cent)</small>
-          <strong id="lossVal">0 cent</strong>
-          <span class="muted" id="budgetWarn">Budget 2.500.000 cent</span>
-        </div>
-        <div class="foot-card">
-          <small>Sisa Buffer (Cent)</small>
-          <strong id="bufVal">5.000.000 cent</strong>
-          <span class="muted" id="spreadWarn">Spread OK</span>
-        </div>
-      </div>
-
-      <div class="foot-inputs">
-        <div class="field"><label>Bid (MT5)</label><input type="number" id="mt5RefInput" placeholder="Bid" step="0.01" /></div>
-        <div class="field"><label>Ask (MT5)</label><input type="number" id="mt5AskInput" placeholder="Ask" step="0.01" /></div>
-        <div class="field"><label>Spread</label><input type="number" id="spreadInput" value="0.20" step="0.05" /></div>
-        <div class="field"><label>Float(Cent)</label><input type="number" id="floatCentInput" value="0" step="100000" /></div>
-      </div>
-
-      <div class="risk-drawer" id="riskDrawer">
-        <div class="foot-inputs">
-          <div class="field"><label>Equity(Cent)</label><input type="number" id="equityCentInput" value="50000000" step="1000000" min="1000" /></div>
-          <div class="field"><label>MaxLot</label><input type="number" id="maxLotInput" value="1.00" step="0.05" min="0.01" /></div>
-          <div class="field"><label>Cent/Pt</label><input type="number" id="centPerPtInput" value="185.17" step="1000" min="1" /></div>
-        </div>
-        <div class="foot-meta">
-          <span id="metaLabel">Menunggu...</span>
-          <div class="foot-actions">
-            <button type="button" id="lossBtn">+Loss</button>
-            <button type="button" id="resetLossBtn">Reset</button>
+  <div class="pane" id="paneHasil">
+    <div class="card sig-card">
+      <div class="sig-top">
+        <div class="sig-left">
+          <div class="sig-badge-ico">↘</div>
+          <div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <span class="sig-side" id="sigSide">SELL</span>
+              <span class="sig-sub" id="sigSub">SELL NOW</span>
+              <span class="sig-turbo">⚡ TURBO</span>
+            </div>
+            <div class="badge-row">
+              <span class="tag rr">RR rendah</span>
+              <span class="tag exp" id="expBadge">KEDALUWARSA</span>
+            </div>
+            <div style="font-size:0.74rem; color:var(--muted); margin-top:4px;" id="sigMeta">BTCUSD · Candle + Indikator · M15, M5</div>
           </div>
         </div>
+        <div style="display:flex; gap:8px; align-items:flex-start;">
+          <div class="exp-box">
+            <small>⏱ Status</small>
+            <strong>KEDALUWARSA</strong>
+          </div>
+          <button type="button" class="copy-ico" id="copyBtn" title="Salin">⧉</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="warn-box" style="background:var(--panel); color:var(--muted); border-color:var(--border); font-weight:400;">
+      <div>Sumber: <strong style="color:var(--text);">Twelve Data</strong> · Candle terakhir: <strong style="color:var(--text);" id="candleTime">02 Jan 2027, 13.56 WIB</strong></div>
+      <div style="color:#fbbf24; margin-top:2px;">Harga bisa berbeda dengan broker Anda.</div>
+    </div>
+
+    <div class="score-row">
+      <div>
+        <div style="font-size:0.8rem; font-weight:800;">B - Cukup <span style="font-weight:400; color:var(--muted); font-size:0.72rem;">· Skor setup, bukan peluang profit</span></div>
+        <div style="font-family:ui-monospace,monospace; font-size:0.74rem; margin-top:2px;">Maks 3 menit · <span class="ask" id="askLabel">Ask 46949.43</span> / <span class="bid" id="bidLabel">Bid 46948.43</span></div>
+      </div>
+      <div class="score-num">75%</div>
+    </div>
+
+    <div class="sub-toggle">
+      <button type="button" id="subSetupBtn">Setup</button>
+      <button type="button" id="subVisualBtn" class="active">Visual</button>
+    </div>
+
+    <div class="card tf-bar">
+      <button type="button" class="tf-btn" data-tf="M15">M15</button>
+      <button type="button" class="tf-btn active" data-tf="M5">M5</button>
+      <button type="button" class="tf-btn" data-tf="M1">M1</button>
+      <span style="font-size:0.78rem; color:var(--muted);" id="tfInfo">BTCUSD · <strong style="color:var(--sell);">SELL</strong> <span class="tag exp">KEDALUWARSA</span></span>
+    </div>
+
+    <div class="chart-shell">
+      <div id="hcPlot"></div>
+      <div class="tv-mark">TV</div>
+    </div>
+
+    <div class="ema-footer">
+      <div class="ema-box"><span style="color:#38bdf8; font-weight:700;">EMA 20</span><strong id="ema20Val">46947.91</strong></div>
+      <div class="ema-box"><span style="color:#fbbf24; font-weight:700;">EMA 50</span><strong id="ema50Val">47047.26</strong></div>
+    </div>
+  </div>
+
+  <div class="pane" id="paneRisk">
+    <div class="card">
+      <div class="section-head">
+        <h2>Risk & Data Tambahan</h2>
+        <span style="color:var(--accent); font-weight:800;" id="maxLossTxt">Maks Rugi $25.00</span>
+      </div>
+      <div style="font-size:0.76rem; color:var(--muted);" id="riskPairSub">BTCUSD Exness Standard (1 BTC/lot)</div>
+
+      <div class="grid-2" style="margin-top:10px;">
+        <div class="field"><label>Modal (USD)</label><input type="number" id="inModal" value="50" min="1" /></div>
+        <div class="field"><label>Risiko (%)</label><input type="number" id="inRiskPct" value="50" min="1" max="100" /></div>
+      </div>
+
+      <div style="font-size:0.84rem; font-weight:800; margin-top:12px;">Harga Real-Time (Opsional)</div>
+      <div class="grid-2" style="margin-top:6px;">
+        <div class="field"><label>Ask</label><input type="number" id="inAsk" step="0.01" value="95420.00" /></div>
+        <div class="field"><label>Bid</label><input type="number" id="inBid" step="0.01" value="95400.00" /></div>
+      </div>
+
+      <div style="font-size:0.84rem; font-weight:800; margin-top:12px;">Jadwal Berita Besar (Opsional)</div>
+      <div class="grid-2" style="margin-top:6px;">
+        <div class="field">
+          <label>Berita</label>
+          <select id="inNews">
+            <option>Tidak Ada</option>
+            <option>NFP</option>
+            <option>CPI</option>
+            <option>FOMC</option>
+          </select>
+        </div>
+        <div class="field"><label>Jam (WIB)</label><input type="time" id="inNewsTime" /></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pane" id="paneHistory">
+    <div class="hist-head">
+      <h2 style="margin:0; font-size:0.92rem;">🕒 History Analisa (10)</h2>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="pill-btn" id="dlHistBtn">⬇ Download</button>
+        <button type="button" class="pill-btn" id="clrHistBtn">🗑 Hapus</button>
+      </div>
+    </div>
+    <div id="histContainer"></div>
+  </div>
+
+  <div class="pane" id="paneSetup">
+    <div class="card">
+      <div style="font-weight:800; font-size:0.9rem;">📊 Mode Analisa Chart</div>
+      <small style="color:var(--muted);">Pilih cara web membaca analisa yang Anda inginkan.</small>
+      <div class="mode-opt" data-mode="candle">
+        <strong>Candlestick Only</strong>
+        <small>Menganalisa murni pola candlestick & struktur harga. Semua indikator diabaikan.</small>
+      </div>
+      <div class="mode-opt active" data-mode="combo">
+        <strong>Candlestick + Indikator ✓</strong>
+        <small>Menggabungkan pola candlestick dengan indikator yang terpasang di chart (EMA, RSI, ATR, dll).</small>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="switch-row">
+        <div>
+          <strong style="color:var(--accent);">⚡ Mode Turbo Scalping <span id="turboState">ON</span></strong>
+          <small style="display:block; color:var(--muted);">Wajib chart M1 & M5 (M15 opsional sebagai filter arah). Masa berlaku maks 5 menit.</small>
+        </div>
+        <button type="button" class="switch" id="turboSwitch"></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:800; font-size:0.9rem;">✨ Fokus Pola Setup</div>
+      <small style="color:var(--muted);">Pilih otomatis atau terapkan 1 pola setup.</small>
+      <div class="pattern-grid" id="patternGrid">
+        <button type="button" class="pat-btn active">Otomatis (Terbaik)</button>
+        <button type="button" class="pat-btn">Trend Continuation</button>
+        <button type="button" class="pat-btn">Sweep Reversal</button>
+        <button type="button" class="pat-btn">Breakout Retest</button>
+        <button type="button" class="pat-btn">Order Block Mitigation</button>
+        <button type="button" class="pat-btn">Fair Value Gap Fill</button>
+        <button type="button" class="pat-btn">Breaker Block Reversal</button>
+        <button type="button" class="pat-btn">Quasimodo / QM Reversal</button>
+        <button type="button" class="pat-btn">Double Top / Bottom</button>
+        <button type="button" class="pat-btn">Head & Shoulders</button>
+        <button type="button" class="pat-btn">Wyckoff Spring / Upthrust</button>
+        <button type="button" class="pat-btn">Flag / Pennant</button>
+        <button type="button" class="pat-btn">Pin Bar / Engulfing</button>
+        <button type="button" class="pat-btn">Silver Bullet Killzone</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <strong style="font-size:0.88rem;">💳 Perpanjang Akun</strong>
+          <small style="display:block; color:var(--muted);">Aktif s/d 29 Mar 2027, 18.58 WIB</small>
+        </div>
+        <span style="color:#34d399; font-size:0.76rem; font-weight:700;">Sisa 87 hari</span>
+      </div>
+      <div class="plan-grid" id="planGrid">
+        <div class="plan-btn" data-price="20000"><small>Harian</small><strong>Rp 20.000</strong></div>
+        <div class="plan-btn" data-price="100000"><small>Mingguan</small><strong>Rp 100.000</strong></div>
+        <div class="plan-btn active" data-price="200000"><small>Bulanan</small><strong>Rp 200.000</strong></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:0.8rem;">
+        <span>Jumlah <input type="number" id="planQty" value="1" min="1" style="width:54px; padding:4px 6px; border-radius:6px; border:1px solid var(--border); background:var(--panel-2); color:var(--text); font-family:ui-monospace,monospace;" /> bulan</span>
+        <div style="text-align:right;"><small style="display:block; color:var(--muted);">Estimasi Total</small><strong style="color:var(--accent);" id="planTotal">Rp 200.000</strong></div>
       </div>
     </div>
   </div>
@@ -276,683 +484,236 @@
 
 <script>
 (() => {
-  const TF_SEC = { M5: 300, M15: 900, H1: 3600, H4: 14400 };
-  const PROXY = "https://analisa-proxy.qc-8a2.workers.dev/api/market";
-  const CENT_PER_IDR = 100;
-  const DAILY_LIMIT_IDR = 50000;
-  const SPLIT = 2;
-  const STORE_KEY = "lwc_v335_state";
-
-  function todayKey() {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  }
-
-  function loadSaved() {
-    try {
-      const s = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
-      const lossCount = s.day === todayKey() ? Number(s.lossCount || 0) : 0;
-      return {
-        lossCount: Math.max(0, Math.min(SPLIT, lossCount)),
-        spread: Number.isFinite(Number(s.spread)) ? Number(s.spread) : 0.20,
-        equityCent: Number.isFinite(Number(s.equityCent)) && Number(s.equityCent) > 0 ? Number(s.equityCent) : 50000000,
-        maxLot: Number.isFinite(Number(s.maxLot)) && Number(s.maxLot) > 0 ? Number(s.maxLot) : 1.00,
-        floatingCent: Number.isFinite(Number(s.floatingCent)) ? Number(s.floatingCent) : 0,
-        centPerPt: Number.isFinite(Number(s.centPerPt)) && Number(s.centPerPt) > 0 ? Number(s.centPerPt) : 185.17,
-        theme: s.theme === "light" ? "light" : "dark"
-      };
-    } catch (_) {
-      return { lossCount: 0, spread: 0.20, equityCent: 50000000, maxLot: 1.00, floatingCent: 0, centPerPt: 185.17, theme: "dark" };
-    }
-  }
-
-  const saved = loadSaved();
-  document.documentElement.setAttribute("data-theme", saved.theme);
-
-  let tf = "M5", lossCount = saved.lossCount, showLines = true, ssConfirmed = false, ssOnlyMode = true;
-  let lastRows = [], lastSource = "Fallback", lastIsFallback = true;
-  let state = { side: "SELL LIMIT", order: 0, sl: 0, tp1: 0, tp2: 0, tp3: 0, lot: "0.00", saran: "0.00", tier: "STOP 0.00x" };
-  let viewMode = "chart", hcChart = null;
-
   const $ = (id) => document.getElementById(id);
-  $("spreadInput").value = saved.spread;
-  $("equityCentInput").value = saved.equityCent;
-  $("maxLotInput").value = saved.maxLot;
-  $("floatCentInput").value = saved.floatingCent;
-  $("centPerPtInput").value = saved.centPerPt;
-  $("themeBtn").textContent = saved.theme === "light" ? "☀" : "☾";
+  let sym = "BTCUSD", tf = "M15", turboOn = true, planPrice = 200000;
+  let historyItems = [
+    { pair: "BTCUSD", mode: "AUTO TURBO SELL", status: "KEDALUWARSA", time: "Sab, 02 Jan 2027, 13.57 WIB", score: "75%", entry: "46948.43", sl: "47040.00", rr: "1.07", tp1: "46850.00", tp2: "46750.00" },
+    { pair: "XAUUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Sab, 02 Jan 2027, 13.56 WIB", score: "72%", entry: "3575.80", sl: "3575.30", rr: "1.10", tp1: "3576.35", tp2: "3576.85" },
+    { pair: "BTCUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Jum, 01 Jan 2027, 18.33 WIB", score: "75%", entry: "49551.14", sl: "49490.00", rr: "1.29", tp1: "49630.00", tp2: "49700.00" },
+    { pair: "XAUUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Jum, 01 Jan 2027, 18.32 WIB", score: "68%", entry: "3575.84", sl: "3575.50", rr: "1.06", tp1: "3576.20", tp2: "3576.50" },
+    { pair: "XAUUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Jum, 01 Jan 2027, 11.41 WIB", score: "68%", entry: "3575.80", sl: "3575.50", rr: "1.33", tp1: "3576.20", tp2: "3576.50" },
+    { pair: "BTCUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Jum, 01 Jan 2027, 09.26 WIB", score: "72%", entry: "49303.82", sl: "49210.00", rr: "1.03", tp1: "49400.00", tp2: "49500.00" },
+    { pair: "BTCUSD", mode: "AUTO TURBO SELL", status: "KEDALUWARSA", time: "Kam, 31 Des 2026, 22.10 WIB", score: "70%", entry: "49710.00", sl: "49820.00", rr: "1.12", tp1: "49580.00", tp2: "49450.00" },
+    { pair: "XAUUSD", mode: "AUTO TURBO SELL", status: "KEDALUWARSA", time: "Kam, 31 Des 2026, 19.05 WIB", score: "74%", entry: "3582.10", sl: "3585.00", rr: "1.20", tp1: "3578.60", tp2: "3575.00" },
+    { pair: "BTCUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Rab, 30 Des 2026, 16.40 WIB", score: "69%", entry: "48920.00", sl: "48810.00", rr: "1.08", tp1: "49040.00", tp2: "49160.00" },
+    { pair: "XAUUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Rab, 30 Des 2026, 14.15 WIB", score: "71%", entry: "3564.40", sl: "3561.20", rr: "1.15", tp1: "3568.10", tp2: "3572.00" }
+  ];
 
-  function syncClock() {
-    const d = new Date();
-    const tgl = d.toLocaleDateString("id-ID", { day:"2-digit", month:"short", year:"numeric" });
-    const jam = d.toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" });
-    $("clockSub").textContent = `${tgl} • ${jam} WIB • ${ssOnlyMode ? "SS-Only" : "Manual"}`;
-  }
-  syncClock();
-  setInterval(syncClock, 30000);
-
-  function applySsOnlyLock() {
-    ["mt5RefInput", "mt5AskInput", "spreadInput", "floatCentInput"].forEach((id) => {
-      const el = $(id);
-      if (!el) return;
-      el.readOnly = ssOnlyMode;
-      el.style.opacity = ssOnlyMode ? "0.75" : "1";
-    });
-    $("ssOnlyBtn").textContent = ssOnlyMode ? "SS-Only" : "Manual";
-    $("ssOnlyBtn").classList.toggle("active", ssOnlyMode);
-    syncClock();
-  }
-  applySsOnlyLock();
-
-  function saveState() {
-    try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({
-        day: todayKey(), lossCount,
-        spread: Number($("spreadInput").value) || 0.20,
-        equityCent: Math.max(1000, Number($("equityCentInput").value) || 50000000),
-        maxLot: Math.max(0.01, Number($("maxLotInput").value) || 1.00),
-        floatingCent: Number.isFinite(Number($("floatCentInput").value)) ? Number($("floatCentInput").value) : 0,
-        centPerPt: Math.max(1, Number($("centPerPtInput").value) || 185.17),
-        theme: document.documentElement.getAttribute("data-theme")
-      }));
-    } catch (_) {}
+  function genBars(symbol, interval) {
+    const step = interval === "M1" ? 60000 : interval === "M5" ? 300000 : 900000;
+    const now = Date.now();
+    let seed = symbol === "BTCUSD" ? 48800 : 3590;
+    const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+    let p = symbol === "BTCUSD" ? 49150 : 3588;
+    const target = symbol === "BTCUSD" ? 46864.71 : 3551.20;
+    const bars = [];
+    for (let i = 0; i < 120; i++) {
+      const t = now - (119 - i) * step;
+      const dropPhase = i < 45 ? -46 : (target - p) * 0.04;
+      const o = p;
+      const c = Math.max(1, o + dropPhase + (rnd() - 0.5) * (symbol === "BTCUSD" ? 140 : 4.2));
+      const h = Math.max(o, c) + rnd() * (symbol === "BTCUSD" ? 110 : 2.4);
+      const l = Math.max(1, Math.min(o, c) - rnd() * (symbol === "BTCUSD" ? 120 : 2.5));
+      p = c;
+      bars.push([t, +o.toFixed(2), +h.toFixed(2), +l.toFixed(2), +c.toFixed(2)]);
+    }
+    bars[bars.length - 1][4] = target;
+    return bars;
   }
 
-  function calcEMAArray(arr, p) {
-    const k = 2 / (p + 1), out = [arr[0]];
-    for (let i = 1; i < arr.length; i++) out.push(arr[i] * k + out[i - 1] * (1 - k));
+  function emaSeries(closes, period) {
+    const k = 2 / (period + 1);
+    const out = [closes[0]];
+    for (let i = 1; i < closes.length; i++) out.push(closes[i] * k + out[i - 1] * (1 - k));
     return out;
   }
 
-  function renderHighcharts() {
-    if (viewMode !== "chart") return;
-    const host = $("hcHost");
-    if (!host || typeof Highcharts === "undefined" || !lastRows.length) return;
+  function badgeLabel(text, bg, fg) {
+    return { text, align: "right", x: -2, y: 4, style: { color: fg, backgroundColor: bg, fontSize: "10px", fontWeight: "800", fontFamily: "ui-monospace,monospace", padding: "2px 6px", borderRadius: "4px" } };
+  }
+
+  function renderHistory() {
+    const host = $("histContainer");
+    if (!historyItems.length) {
+      host.innerHTML = '<div class="card" style="color:var(--muted); font-size:0.8rem;">Belum ada history analisa.</div>';
+      return;
+    }
+    const hTitle = document.querySelector("#paneHistory h2"); if (hTitle) hTitle.textContent = `🕒 History Analisa (${historyItems.length})`;
+    host.innerHTML = historyItems.map((it) => `
+      <div class="hist-card">
+        <div class="hist-top">
+          <span>${it.pair} <span style="color:var(--accent);">${it.mode}</span> · <span style="color:#fca5a5; font-size:0.7rem;">${it.status}</span></span>
+          <span style="color:var(--accent); font-family:ui-monospace,monospace;">${it.score}</span>
+        </div>
+        <div style="font-size:0.72rem; color:var(--muted);">${it.time}</div>
+        <div class="hist-chips">
+          <div class="chip"><span>Entry</span><strong>${it.entry}</strong></div>
+          <div class="chip"><span>SL</span><strong>${it.sl}</strong></div>
+          <div class="chip"><span>RR*</span><strong>${it.rr}</strong></div>
+        </div>
+        <div class="grid-2" style="font-family:ui-monospace,monospace; font-size:0.74rem;">
+          <div class="chip"><span style="color:#34d399;">TP1</span><strong>${it.tp1}</strong></div>
+          <div class="chip"><span style="color:#34d399;">TP2</span><strong>${it.tp2}</strong></div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function renderRisk() {
+    const modal = Math.max(1, Number($("inModal").value) || 50);
+    const pct = Math.max(1, Math.min(100, Number($("inRiskPct").value) || 50));
+    const maxLoss = (modal * pct) / 100;
+    $("maxLossTxt").textContent = `Maks Rugi $${maxLoss.toFixed(2)}`;
+    $("riskPairSub").textContent = sym === "BTCUSD" ? "BTCUSD Exness Standard (1 BTC/lot)" : "XAUUSD Simulasi (100 oz/lot)";
+  }
+
+  function renderPlan() {
+    const qty = Math.max(1, Number($("planQty").value) || 1);
+    $("planTotal").textContent = "Rp " + (planPrice * qty).toLocaleString("id-ID");
+  }
+
+  function renderChartAndHasil() {
+    const ohlc = genBars(sym, tf);
+    const closes = ohlc.map((d) => d[4]);
+    const e20s = emaSeries(closes, 20);
+    const e50s = emaSeries(closes, 50);
+    const isSell = e20s.at(-1) <= e50s.at(-1);
+    const side = isSell ? "SELL" : "BUY";
+
+    const sl = sym === "BTCUSD" ? 47040 : 3555;
+    const entry = sym === "BTCUSD" ? 46948.43 : 3550.2;
+    const tp1 = sym === "BTCUSD" ? 46850 : 3545;
+    const tp2 = sym === "BTCUSD" ? 46750 : 3538;
+
+    $("srcPair").textContent = sym === "BTCUSD" ? "Simulasi Lokal · BTC/USD" : "Simulasi Lokal · XAU/USD";
+    $("sigSide").textContent = side;
+    $("sigSide").className = "sig-side" + (isSell ? "" : " buy");
+    $("sigSub").textContent = `${side} NOW`;
+    $("sigMeta").textContent = `${sym} · Candle + Indikator · M15, M5`;
+    $("askLabel").textContent = `Ask ${Number($("inAsk").value).toFixed(2)}`;
+    $("bidLabel").textContent = `Bid ${Number($("inBid").value).toFixed(2)}`;
+    $("ema20Val").textContent = e20s.at(-1).toFixed(2);
+    $("ema50Val").textContent = e50s.at(-1).toFixed(2);
 
     const isLight = document.documentElement.getAttribute("data-theme") === "light";
-    const ohlc = lastRows.map((r) => [r.time * 1000, Number(r.open.toFixed(2)), Number(r.high.toFixed(2)), Number(r.low.toFixed(2)), Number(r.close.toFixed(2))]);
-    const closes = lastRows.map((r) => r.close);
-    const ema12Arr = calcEMAArray(closes, 12);
-    const ema34Arr = calcEMAArray(closes, 34);
-    const ema12 = lastRows.map((r, i) => [r.time * 1000, Number(ema12Arr[i].toFixed(2))]);
-    const ema34 = lastRows.map((r, i) => [r.time * 1000, Number(ema34Arr[i].toFixed(2))]);
-    const nowPrice = closes.at(-1);
-
-    const lastIdx = lastRows.length - 1;
-    const rLast = lastRows[lastIdx];
-    const tLast = new Date(rLast.time * 1000).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" });
-    $("ohlcTxt").innerHTML = `${tf} · <strong>${tLast}</strong> · O ${rLast.open.toFixed(2)} H ${rLast.high.toFixed(2)} L ${rLast.low.toFixed(2)} C ${rLast.close.toFixed(2)} · E12 ${Number(ema12Arr[lastIdx]).toFixed(2)} E34 ${Number(ema34Arr[lastIdx]).toFixed(2)}`;
-    const spVal = Math.max(0.01, Number($("spreadInput").value) || 0.20);
-    const bidRaw = Number($("mt5RefInput").value);
-    const askRaw = Number($("mt5AskInput").value);
-    const effBid = (Number.isFinite(bidRaw) && bidRaw > 0) ? bidRaw : nowPrice;
-    const effAsk = (Number.isFinite(askRaw) && askRaw > 0) ? askRaw : (effBid + spVal);
-    $("qBidTxt").textContent = effBid.toFixed(2);
-    $("qAskTxt").textContent = effAsk.toFixed(2);
-    $("qSpreadTxt").textContent = `SP ${spVal.toFixed(2)}`;
-
-    const plotLines = [];
-    const plotBands = [];
-    if (showLines) {
-      if (Number.isFinite(nowPrice)) {
-        plotLines.push({ value: nowPrice, color: isLight ? "#0f172a" : "#e4e4e7", width: 1.2, dashStyle: "Dot", label: { text: `NOW ${nowPrice.toFixed(2)}`, align: "left", x: 6, y: -3, style: { color: "#f4f4f5", backgroundColor: "#27272a", fontSize: "9px", fontFamily: "ui-monospace,monospace" } } });
-      }
-      if (state.order) {
-        plotLines.push(
-          { value: state.sl, color: "#ef4444", width: 1.2, dashStyle: "Dash", label: { text: `SL ${state.sl.toFixed(2)}`, align: "left", x: 6, y: -3, style: { color: "#fff", backgroundColor: "#b91c1c", fontSize: "9px", fontFamily: "ui-monospace,monospace" } } },
-          { value: state.order, color: "#f4f4f5", width: 1.5, dashStyle: "Solid", label: { text: `PEND ${state.order.toFixed(2)}`, align: "left", x: 6, y: -3, style: { color: "#09090b", backgroundColor: "#f4f4f5", fontSize: "9px", fontFamily: "ui-monospace,monospace" } } },
-          { value: state.tp1, color: "#22c55e", width: 1.2, dashStyle: "Dash", label: { text: `TP1 ${state.tp1.toFixed(2)}`, align: "left", x: 6, y: -3, style: { color: "#09090b", backgroundColor: "#22c55e", fontSize: "9px", fontFamily: "ui-monospace,monospace" } } }
-        );
-        if (Number.isFinite(state.sl)) {
-          plotBands.push({
-            from: Math.min(state.order, state.sl),
-            to: Math.max(state.order, state.sl),
-            color: isLight ? "rgba(220,38,38,0.05)" : "rgba(239,68,68,0.06)",
-            label: { text: "ZONA RISIKO (SL)", align: "right", x: -10, style: { color: isLight ? "#991b1b" : "#fca5a5", fontSize: "9px", fontFamily: "ui-monospace,monospace" } }
-          });
-        }
-        if (Number.isFinite(state.tp1)) {
-          plotBands.push({
-            from: Math.min(state.order, state.tp1),
-            to: Math.max(state.order, state.tp1),
-            color: isLight ? "rgba(22,163,74,0.05)" : "rgba(34,197,94,0.06)",
-            label: { text: "ZONA TARGET (TP1)", align: "right", x: -10, style: { color: isLight ? "#166534" : "#86efac", fontSize: "9px", fontFamily: "ui-monospace,monospace" } }
-          });
-        }
-      }
-    }
-
-    if (hcChart) { try { hcChart.destroy(); } catch (_) {} hcChart = null; }
-
-    hcChart = Highcharts.stockChart(host, {
-      chart: {
-        backgroundColor: isLight ? "#f8fafc" : "#0b0d11",
-        animation: false,
-        panning: { enabled: true, type: "x" },
-        zooming: { pinchType: "x", mouseWheel: { enabled: true, type: "x" }, resetButton: { theme: { display: "none" } } },
-        spacing: [2, 0, 2, 0],
-        events: {
-          load() {
-            const c = this;
-            let lastT = 0;
-            c.container.addEventListener("touchend", () => {
-              const now = Date.now();
-              if (now - lastT < 280 && c.xAxis && c.xAxis[0]) {
-                c.xAxis[0].setExtremes(null, null);
-              }
-              lastT = now;
-            }, { passive: true });
-          }
-        }
-      },
+    Highcharts.stockChart("hcPlot", {
+      chart: { backgroundColor: isLight ? "#f8fafc" : "#0b0e14", animation: false, panning: { enabled: true, type: "x" }, zooming: { pinchType: "x", mouseWheel: { enabled: true, type: "x" } } },
       credits: { enabled: false },
       rangeSelector: { enabled: false },
-      navigator: { enabled: true, height: 22, margin: 1, handles: { backgroundColor: "#e4e4e7", borderColor: "#09090b" } },
+      navigator: { enabled: false },
       scrollbar: { enabled: false },
       tooltip: { enabled: false },
-      xAxis: {
-        min: ohlc.length > 55 ? ohlc[ohlc.length - 55][0] : undefined,
-        max: ohlc.length ? ohlc[ohlc.length - 1][0] : undefined,
-        lineColor: isLight ? "#cbd5e1" : "#2a303c",
-        labels: { style: { color: isLight ? "#475569" : "#9ca3af", fontSize: "9px" } }
-      },
+      xAxis: { lineColor: isLight ? "#cbd5e1" : "#242c3d", labels: { style: { color: "#9ca3af", fontSize: "10px" } } },
       yAxis: {
         opposite: true,
-        gridLineColor: isLight ? "#e2e8f0" : "#151922",
-        labels: { align: "left", x: 4, style: { color: isLight ? "#475569" : "#9ca3af", fontSize: "9.5px", fontFamily: "ui-monospace,monospace" } },
-        plotBands,
-        plotLines
+        gridLineColor: isLight ? "#e2e8f0" : "#171d29",
+        labels: { style: { color: "#9ca3af", fontSize: "10px", fontFamily: "ui-monospace,monospace" } },
+        plotBands: [
+          { from: Math.min(entry, sl), to: Math.max(entry, sl), color: "rgba(239,68,68,0.08)" },
+          { from: Math.min(tp2, entry), to: Math.max(tp2, entry), color: "rgba(34,197,94,0.07)" }
+        ],
+        plotLines: [
+          { value: sl, color: "#ef4444", width: 1.5, dashStyle: "Dash", label: badgeLabel(`SL  ${sl.toFixed(2)}`, "#dc2626", "#fff") },
+          { value: entry, color: "#3b82f6", width: 1.5, label: badgeLabel(`Entry ${entry.toFixed(2)}`, "#2563eb", "#fff") },
+          { value: closes.at(-1), color: "#ef4444", width: 1.2, dashStyle: "Dot", label: badgeLabel(`${closes.at(-1).toFixed(2)}`, "#ef4444", "#fff") },
+          { value: tp1, color: "#22c55e", width: 1.4, dashStyle: "Dash", label: badgeLabel(`TP1 ${tp1.toFixed(2)}`, "#16a34a", "#fff") },
+          { value: tp2, color: "#15803d", width: 1.2, dashStyle: "Dash", label: badgeLabel(`TP2 ${tp2.toFixed(2)}`, "#15803d", "#fff") }
+        ]
       },
       series: [
-        {
-          type: "candlestick",
-          name: "Candle",
-          data: ohlc,
-          pointPadding: 0.08,
-          groupPadding: 0.06,
-          color: isLight ? "#cbd5e1" : "#18181b",
-          lineColor: isLight ? "#334155" : "#d4d4d8",
-          lineWidth: 1.2,
-          upColor: isLight ? "#0f172a" : "#f4f4f5",
-          upLineColor: isLight ? "#0f172a" : "#f4f4f5"
-        },
-        { type: "line", name: "EMA12", data: showLines ? ema12 : [], color: isLight ? "#0f172a" : "#e4e4e7", lineWidth: 1.4, enableMouseTracking: false },
-        { type: "line", name: "EMA34", data: showLines ? ema34 : [], color: "#52525b", lineWidth: 1.4, enableMouseTracking: false }
+        { type: "candlestick", name: sym, data: ohlc, upColor: "#22c55e", upLineColor: "#22c55e", color: "#ef4444", lineColor: "#ef4444" },
+        { type: "line", name: "EMA20", data: ohlc.map((d, i) => [d[0], +e20s[i].toFixed(2)]), color: "#f59e0b", lineWidth: 1.6, enableMouseTracking: false },
+        { type: "line", name: "EMA50", data: ohlc.map((d, i) => [d[0], +e50s[i].toFixed(2)]), color: "#38bdf8", lineWidth: 1.6, enableMouseTracking: false }
       ]
     });
   }
 
-  function buildFallback(symbol, interval) {
-    const step = TF_SEC[interval] || 300;
-    const now = Math.floor(Date.now() / 1000);
-    const bidIn = Number($("mt5RefInput")?.value);
-    const askIn = Number($("mt5AskInput")?.value);
-    const anchor = (Number.isFinite(bidIn) && bidIn > 0)
-      ? bidIn
-      : ((Number.isFinite(askIn) && askIn > 0) ? askIn : (symbol === "BTCUSD" ? 47170 : 3551.2));
-
-    const tfScale = interval === "M5" ? 1 : interval === "M15" ? 1.6 : interval === "H1" ? 2.4 : 3.5;
-    const amp = (symbol === "BTCUSD" ? 190 : 4.2) * tfScale;
-
-    // Seeded pseudo-random so switching views/themes keeps consistent MT5-like shape
-    let seed = (symbol === "BTCUSD" ? 47170 : 3551) + (TF_SEC[interval] || 300);
-    const rnd = () => {
-      seed = (seed * 1664525 + 1013904223) % 4294967296;
-      return seed / 4294967296;
-    };
-
-    // Build reverse-walked OHLC ending right at MT5 anchor so latest bar matches quote
-    const bars = new Array(120);
-    let curClose = anchor;
-    let regime = -1; // -1 = impulse drop, +1 = rebound/chop
-    let regimeLeft = 18;
-
-    for (let i = 119; i >= 0; i--) {
-      if (regimeLeft <= 0) {
-        regime = (i > 55 && rnd() < 0.65) ? -1 : (rnd() < 0.55 ? 1 : -1);
-        regimeLeft = 8 + Math.floor(rnd() * 18);
-      }
-      regimeLeft--;
-
-      const time = now - (119 - i) * step;
-      const isSpike = rnd() < 0.14;
-      const bodyMag = amp * (isSpike ? (0.9 + rnd() * 1.4) : (0.18 + rnd() * 0.55));
-      const dir = regime === -1 ? (rnd() < 0.72 ? -1 : 1) : (rnd() < 0.62 ? 1 : -1);
-      const prevClose = Number((curClose - dir * bodyMag).toFixed(2));
-
-      const open = prevClose;
-      const close = Number(curClose.toFixed(2));
-      const wickUp = amp * (isSpike ? (0.6 + rnd() * 1.1) : (0.1 + rnd() * 0.45));
-      const wickDn = amp * (isSpike ? (0.7 + rnd() * 1.3) : (0.12 + rnd() * 0.5));
-      const high = Number((Math.max(open, close) + wickUp).toFixed(2));
-      const low = Number((Math.max(1, Math.min(open, close) - wickDn)).toFixed(2));
-
-      bars[i] = { time, open, high, low, close };
-      curClose = prevClose;
-    }
-    return bars;
+  function switchTab(tab) {
+    document.querySelectorAll("#navTabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+    $("paneChart").classList.toggle("show", tab === "chart");
+    $("paneHasil").classList.toggle("show", tab === "hasil");
+    $("paneRisk").classList.toggle("show", tab === "risk");
+    $("paneHistory").classList.toggle("show", tab === "history");
+    $("paneSetup").classList.toggle("show", tab === "setup");
+    if (tab === "hasil") renderChartAndHasil();
+    if (tab === "risk") renderRisk();
+    if (tab === "history") renderHistory();
+    if (tab === "setup") renderPlan();
   }
 
-  async function fetchBars(symbol, interval) {
-    const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), 4500);
-    try {
-      const r = await fetch(`${PROXY}?symbol=${encodeURIComponent(symbol)}&tfs=${encodeURIComponent(interval)}`, { signal: ac.signal });
-      if (r.ok) {
-        const j = await r.json();
-        const vals = (j?.timeframes?.[interval] || Object.values(j?.timeframes || {})[0])?.values;
-        if (Array.isArray(vals) && vals.length > 20) {
-          const step = TF_SEC[interval] || 300;
-          const now = Math.floor(Date.now() / 1000);
-          const rows = vals.slice(-120).map((v, idx) => {
-            const parsed = Date.parse(v.datetime || "");
-            const time = Number.isFinite(parsed) ? Math.floor(parsed / 1000) : now - (119 - idx) * step;
-            const close = Number(v.close), open = Number(v.open ?? close);
-            return { time, open, high: Number(v.high ?? Math.max(open, close)), low: Number(v.low ?? Math.min(open, close)), close };
-          }).filter((x) => Number.isFinite(x.close)).sort((a, b) => a.time - b.time);
-          if (rows.length > 20) return { rows, source: "Proxy", isFallback: false };
-        }
-      }
-    } catch (_) {} finally { clearTimeout(timer); }
-    return { rows: buildFallback(symbol, interval), source: "Fallback (Terkunci)", isFallback: true };
-  }
-
-  function calcStrength(closes, ema20, ema50, slDist, spread, isFallback) {
-    if (isFallback || lossCount >= SPLIT) return { tier: "STOP", mult: 0 };
-    const spreadRatio = spread / Math.max(0.1, slDist);
-    if (spreadRatio > 0.15) return { tier: "STOP", mult: 0 };
-    const last = closes.at(-1), prev = closes.at(-2) ?? last;
-    const gapRatio = Math.abs(ema20 - ema50) / Math.max(0.1, last);
-    const momentumOk = (ema20 <= ema50 && last <= prev) || (ema20 > ema50 && last >= prev);
-    if (gapRatio >= 0.0012 && momentumOk && spreadRatio <= 0.08) return { tier: "KUAT", mult: 1.25 };
-    if (gapRatio < 0.0004 || !momentumOk) return { tier: "RAGU", mult: 0.5 };
-    return { tier: "NORMAL", mult: 1.0 };
-  }
-
-  function computeLevelsAndGuardrail(rows, isFallback) {
-    const symbol = $("symbolSelect").value;
-    const closes = rows.map((r) => r.close);
-    const ema20 = calcEMAArray(closes, 20).at(-1);
-    const ema50 = calcEMAArray(closes, 50).at(-1);
-    const isSell = ema20 <= ema50;
-
-    const bidVal = Number($("mt5RefInput").value);
-    const askVal = Number($("mt5AskInput").value);
-    const hasBid = Number.isFinite(bidVal) && bidVal > 0;
-    const hasAsk = Number.isFinite(askVal) && askVal > 0;
-    const rawSpread = Number($("spreadInput").value);
-    const derivedSpread = (hasBid && hasAsk && askVal >= bidVal) ? Number((askVal - bidVal).toFixed(2)) : null;
-    const spread = Math.max(0.01, (Number.isFinite(rawSpread) && rawSpread > 0) ? rawSpread : (derivedSpread ?? 0.20));
-
-    const fallbackClose = closes.at(-1);
-    const effectiveBid = hasBid ? bidVal : (hasAsk ? Number((askVal - spread).toFixed(2)) : fallbackClose);
-    const effectiveAsk = hasAsk ? askVal : (hasBid ? Number((bidVal + spread).toFixed(2)) : Number((fallbackClose + spread).toFixed(2)));
-    const last = isSell ? effectiveBid : effectiveAsk;
-
-    const slDist = symbol === "BTCUSD" ? 420 : 3.2;
-    const off = symbol === "BTCUSD" ? 110 : 1.1;
-    const order = Number((isSell ? last + off : last - off).toFixed(2));
-    const sl = Number((isSell ? order + slDist : order - slDist).toFixed(2));
-    const tp1 = Number((isSell ? order - slDist * 1.8 : order + slDist * 1.8).toFixed(2));
-    const tp2 = Number((isSell ? order - slDist * 3.4 : order + slDist * 3.4).toFixed(2));
-    const tp3 = Number((isSell ? order - slDist * 5.0 : order + slDist * 5.0).toFixed(2));
-    const maxLot = Math.max(0.01, Number($("maxLotInput").value) || 0.50);
-    const centPerPt = Math.max(1, Number($("centPerPtInput").value) || 185.17);
-
-    const bidAskValid = (!hasBid || !hasAsk) ? true : (askVal > bidVal);
-    const spreadOk = bidAskValid && (spread > 0) && (spread <= slDist * 0.15);
-    const dailyOk = lossCount < SPLIT;
-    const strength = calcStrength(closes, ema20, ema50, slDist, spread, isFallback);
-    const ssOk = !ssOnlyMode || ssConfirmed;
-    const canOrder = !isFallback && spreadOk && dailyOk && ssOk && strength.mult > 0;
-
-    const slPts = Math.max(0.1, Math.abs(sl - order));
-    const equityCent = Math.max(1000, Number($("equityCentInput").value) || 50000000);
-    const floatingCent = Number.isFinite(Number($("floatCentInput").value)) ? Number($("floatCentInput").value) : 0;
-    const effectiveEquityCent = Math.max(0, equityCent + (floatingCent < 0 ? floatingCent : 0));
-    const riskPerTradeCent = effectiveEquityCent * 0.10;
-    const remDailyIdr = Math.max(0, DAILY_LIMIT_IDR - (floatingCent < 0 ? Math.abs(floatingCent) / CENT_PER_IDR : 0));
-    const remTrades = Math.max(0, SPLIT - lossCount);
-    const effectiveBudgetIdr = remTrades > 0 ? Math.min(riskPerTradeCent / CENT_PER_IDR, remDailyIdr) : 0;
-    const maxTradeRiskCent = remTrades > 0 ? Math.min(riskPerTradeCent, remDailyIdr * CENT_PER_IDR) : 0;
-
-    const baseLot = maxTradeRiskCent > 0 ? maxTradeRiskCent / (slPts * centPerPt) : 0;
-    const cappedLot = Math.min(canOrder ? baseLot * strength.mult : 0, baseLot > 0 ? baseLot * 1.25 : 0, maxLot);
-    const lotNum = (canOrder && cappedLot >= 0.01) ? Math.floor(cappedLot * 100) / 100 : 0;
-    const lotStr = lotNum === 0 ? "0.00" : lotNum.toFixed(2);
-    const saranRaw = (remTrades > 0 && slPts > 0) ? Math.min(maxLot, maxTradeRiskCent / (slPts * centPerPt)) : 0;
-    const saranStr = saranRaw >= 0.01 ? (Math.floor(saranRaw * 100) / 100).toFixed(2) : "0.00";
-
-    const ptFactor = symbol === "BTCUSD" ? 100 : 1;
-    const estLossCent = Math.round(lotNum * slPts * ptFactor * centPerPt);
-    const estTp1Cent = Math.round(lotNum * Math.abs(tp1 - order) * ptFactor * centPerPt);
-    const side = isSell ? "SELL LIMIT" : "BUY LIMIT";
-    const tierLabel = canOrder ? `${strength.tier} ${strength.mult.toFixed(2)}x` : "STOP 0.00x";
-    state = { side, order, sl, tp1, tp2, tp3, lot: lotStr, saran: saranStr, tier: tierLabel };
-
-    $("signalVal").textContent = side;
-    $("orderVal").textContent = order.toFixed(2);
-    $("slVal").textContent = sl.toFixed(2);
-    $("tpVal").textContent = `${tp1.toFixed(2)} / ${tp2.toFixed(2)} / ${tp3.toFixed(2)}`;
-    $("lotVal").textContent = lotStr;
-    $("saranLotVal").textContent = saranStr;
-    $("lossVal").textContent = estLossCent.toLocaleString("id-ID") + " cent";
-    $("bufVal").textContent = Math.round(remDailyIdr * CENT_PER_IDR).toLocaleString("id-ID") + " cent";
-
-    const tierTag = $("tierTag");
-    tierTag.textContent = tierLabel;
-    tierTag.className = "tag " + (!canOrder ? "bad" : strength.tier === "KUAT" ? "ok" : strength.tier === "RAGU" ? "warn" : "info");
-
-    const tag = $("gateTag");
-    if (!dailyOk) { tag.textContent = "STOP HARIAN"; tag.className = "tag bad"; }
-    else if (isFallback) { tag.textContent = "TAHAN (FALLBACK)"; tag.className = "tag warn"; }
-    else if (!ssOk) { tag.textContent = "WAJIB IMPORT SS"; tag.className = "tag warn"; }
-    else if (canOrder) { tag.textContent = "SIAP (SS OK)"; tag.className = "tag ok"; }
-    else { tag.textContent = "TAHAN (SPREAD)"; tag.className = "tag bad"; }
-
-    const tradeCapCent = Math.round(effectiveBudgetIdr * CENT_PER_IDR);
-    $("budgetWarn").textContent = estLossCent > tradeCapCent ? `> Budget (${tradeCapCent.toLocaleString("id-ID")} c)` : `Budget ${tradeCapCent.toLocaleString("id-ID")} c`;
-    $("spreadWarn").textContent = !bidAskValid ? "Cek Bid/Ask" : (spreadOk ? `Spread ${spread.toFixed(2)} OK` : `Spread ${spread.toFixed(2)} TINGGI`);
-    $("metaLabel").textContent = `${new Date().toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" })} WIB • ${lastSource} • Est TP1 ~${estTp1Cent.toLocaleString("id-ID")} cent • Loss ${lossCount}/${SPLIT}`;
-
-    renderHighcharts();
-  }
-
-  async function analyze(forceFetch = true) {
-    if (forceFetch || !lastRows.length) {
-      const res = await fetchBars($("symbolSelect").value, tf);
-      lastRows = res.rows; lastSource = res.source; lastIsFallback = res.isFallback;
-    }
-    computeLevelsAndGuardrail(lastRows, lastIsFallback);
-  }
-
-  function applyViewMode() {
-    const isChart = viewMode === "chart";
-    $("chartHost").classList.toggle("hidden-view", !isChart);
-    $("orderPane").classList.toggle("show", !isChart);
-    document.querySelectorAll("#viewGroup button").forEach((b) => b.classList.toggle("active", b.dataset.view === viewMode));
-    if (isChart) requestAnimationFrame(() => { if (hcChart) hcChart.reflow(); renderHighcharts(); });
-  }
-
-  $("ssBtn").addEventListener("click", () => { $("ssPanel").classList.add("show"); $("ssFile").click(); });
-  $("ssCloseBtn").addEventListener("click", () => $("ssPanel").classList.remove("show"));
-  $("ssClearBtn").addEventListener("click", () => {
-    ["ssBidInput", "ssAskInput", "ssPtsInput", "ssSpreadInput", "ssEquityInput"].forEach((id) => { $(id).value = ""; });
-    ssConfirmed = false; analyze(false);
-  });
-  $("ssApplyBtn").addEventListener("click", () => {
-    const bid = Number($("ssBidInput").value), ask = Number($("ssAskInput").value), eq = Number($("ssEquityInput").value), sp = Number($("ssSpreadInput").value);
-    const sym = $("symbolSelect").value;
-    const maxSensible = sym === "BTCUSD" ? 300 : 8;
-    if (Number.isFinite(bid) && bid > 0 && Number.isFinite(ask) && ask > 0 && (ask - bid) > maxSensible) {
-      $("ssStatus").textContent = `Ditolak: selisih Ask-Bid (${(ask - bid).toFixed(2)}) terlalu besar untuk ${sym}.`;
-      return;
-    }
-    if (Number.isFinite(eq) && eq >= 1000) $("equityCentInput").value = Math.round(eq);
-    if (Number.isFinite(bid) && bid > 0) $("mt5RefInput").value = bid.toFixed(2);
-    if (Number.isFinite(ask) && ask > 0) $("mt5AskInput").value = ask.toFixed(2);
-    if (Number.isFinite(sp) && sp > 0) $("spreadInput").value = sp.toFixed(2);
-    saveState(); ssConfirmed = true; analyze(false);
-    $("ssStatus").textContent = "Tersinkron ke Order.";
-  });
-  const ROLE_KEYS = ["quote", "equity", "chart"];
-  let ssBatchData = [];
-  let activeSsIdx = 0;
-
-  function detectSsRole(txt, fallbackIdx) {
-    const low = (txt || "").toLowerCase();
-    if (/balance|equity|free margin|margin level|credit/.test(low)) return "equity";
-    if (/\b(m5|m15|h1|h4|d1|w1)\b|ohlc|ema/.test(low)) return "chart";
-    if (/spread|bid|ask|xau|btc|quotes/.test(low)) return "quote";
-    return ROLE_KEYS[fallbackIdx] || "chart";
-  }
-
-  function syncSsInputsFromBatch(selectedIdx = activeSsIdx) {
-    activeSsIdx = Math.max(0, Math.min(selectedIdx, ssBatchData.length - 1));
-    const quoteItem = ssBatchData.find((d) => d.role === "quote") || ssBatchData[0];
-    const eqItem = ssBatchData.find((d) => d.role === "equity");
-    const chartItem = ssBatchData.find((d) => d.role === "chart");
-
-    if (quoteItem?.bid && quoteItem?.ask) {
-      $("ssBidInput").value = quoteItem.bid.toFixed(2);
-      $("ssAskInput").value = quoteItem.ask.toFixed(2);
-      if (quoteItem.spread != null) $("ssSpreadInput").value = quoteItem.spread.toFixed(2);
-    }
-    if (eqItem?.equity) {
-      $("ssEquityInput").value = Math.round(eqItem.equity);
-    }
-    if (chartItem?.pts != null) {
-      $("ssPtsInput").value = Math.round(chartItem.pts);
-    }
-    document.querySelectorAll("#ssThumbs .ss-thumb-wrap").forEach((el, idx) => {
-      el.classList.toggle("active", idx === activeSsIdx);
-      const sel = el.querySelector("select");
-      if (sel && ssBatchData[idx]) sel.value = ssBatchData[idx].role;
+  document.querySelectorAll("#navTabs button").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+  $("goSetupBtn").addEventListener("click", () => switchTab("setup"));
+  $("ambilAnalisaBtn").addEventListener("click", () => {
+    historyItems.unshift({
+      pair: sym, mode: turboOn ? "AUTO TURBO SELL" : "AUTO SELL", status: "AKTIF",
+      time: "Sab, 02 Jan 2027, 14.02 WIB", score: "75%",
+      entry: sym === "BTCUSD" ? "46948.43" : "3550.20",
+      sl: sym === "BTCUSD" ? "47040.00" : "3555.00",
+      rr: "1.07",
+      tp1: sym === "BTCUSD" ? "46850.00" : "3545.00",
+      tp2: sym === "BTCUSD" ? "46750.00" : "3538.00"
     });
-  }
-
-  async function cropImageForRole(file, role, sym) {
-    return new Promise((resolve) => {
-      const img = new Image();
-      const url = URL.createObjectURL(file);
-      img.onload = () => {
-        try {
-          let sx = 0, sy = 0, sw = img.width, sh = img.height;
-          if (role === "quote") {
-            // Focus on right/mid quote column & active pair band
-            sx = Math.floor(img.width * 0.35);
-            sw = Math.floor(img.width * 0.65);
-            if (sym === "BTCUSD") {
-              sy = Math.floor(img.height * 0.25);
-              sh = Math.floor(img.height * 0.32);
-            } else {
-              sy = Math.floor(img.height * 0.42);
-              sh = Math.floor(img.height * 0.30);
-            }
-          } else if (role === "equity") {
-            // Focus on lower/summary area where balance/equity sits
-            sy = Math.floor(img.height * 0.45);
-            sh = Math.floor(img.height * 0.50);
-          }
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.max(1, sw * 2);
-          canvas.height = Math.max(1, sh * 2);
-          const ctx = canvas.getContext("2d");
-          ctx.filter = "grayscale(1) contrast(1.6)";
-          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-          canvas.toBlob((blob) => {
-            URL.revokeObjectURL(url);
-            resolve(blob || file);
-          }, "image/png");
-        } catch (_) {
-          URL.revokeObjectURL(url);
-          resolve(file);
-        }
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        resolve(file);
-      };
-      img.src = url;
-    });
-  }
-
-  async function scanSingleSs(idx) {
-    const item = ssBatchData[idx];
-    if (!item || !item.file || typeof Tesseract === "undefined") return;
-    const sym = $("symbolSelect").value;
-    const expected = sym === "BTCUSD" ? 47170 : 3551;
-    const maxSensible = sym === "BTCUSD" ? 300 : 8;
-
-    $("ssStatus").textContent = `Membaca SS${idx + 1} (${item.role})...`;
-    try {
-      const targetInput = (item.role === "quote" || item.role === "equity")
-        ? await cropImageForRole(item.file, item.role, sym)
-        : item.file;
-      const out = await Tesseract.recognize(targetInput, "eng");
-      const txt = out?.data?.text || "";
-      if (!item.manualRole) {
-        item.role = detectSsRole(txt, idx);
-      }
-      const nums = (txt.match(/\d{3,8}(?:[\s.,]\d{1,2})?/g) || [])
-        .map((s) => Number(String(s).replace(/\s+/g, "").replace(/,/g, "")))
-        .filter((n) => Number.isFinite(n) && n > 0);
-
-      item.bid = null; item.ask = null; item.spread = null; item.equity = null; item.pts = null;
-
-      if (item.role === "quote") {
-        const quotes = nums.filter((n) => n > expected * 0.94 && n < expected * 1.06).sort((a, b) => a - b);
-        if (quotes.length >= 2) {
-          let bestDiff = Infinity, a = quotes[0], b = quotes[1];
-          for (let k = 0; k < quotes.length - 1; k++) {
-            const d = quotes[k + 1] - quotes[k];
-            if (d < bestDiff) { bestDiff = d; a = quotes[k]; b = quotes[k + 1]; }
-          }
-          item.bid = a;
-          item.ask = b;
-          item.spread = bestDiff <= maxSensible ? Number(bestDiff.toFixed(2)) : null;
-          item.raw = `Bid ${a.toFixed(2)} / Ask ${b.toFixed(2)}` + (bestDiff > maxSensible ? ` (SP ${bestDiff.toFixed(2)} tidak wajar)` : ` (SP ${bestDiff.toFixed(2)})`);
-        } else {
-          item.raw = "Quote kurang yakin";
-        }
-      } else if (item.role === "equity") {
-        const eqCandidates = nums.filter((n) => n >= 100000).sort((a, b) => b - a);
-        if (eqCandidates.length) {
-          item.equity = eqCandidates[0];
-          item.raw = `Equity ~${Math.round(eqCandidates[0]).toLocaleString("id-ID")} cent`;
-        } else {
-          item.raw = "Equity tidak terdeteksi";
-        }
-      } else {
-        const ptsCand = nums.find((n) => n >= 50 && n <= 5000 && (n < expected * 0.5 || n > expected * 1.5));
-        if (ptsCand != null) item.pts = ptsCand;
-        item.raw = ptsCand != null ? `Pts ~${Math.round(ptsCand)}` : "Ref Chart";
-      }
-    } catch (_) {
-      item.raw = "OCR gagal";
-    }
-  }
-
-  function renderSsThumbs(files) {
-    const thumbsHost = $("ssThumbs");
-    if (!thumbsHost) return;
-    thumbsHost.querySelectorAll("img").forEach((img) => {
-      if (img.dataset.objUrl) URL.revokeObjectURL(img.dataset.objUrl);
-    });
-    thumbsHost.innerHTML = "";
-    files.forEach((file, idx) => {
-      const wrap = document.createElement("div");
-      wrap.className = "ss-thumb-wrap" + (idx === activeSsIdx ? " active" : "");
-      const img = document.createElement("img");
-      img.className = "ss-thumb";
-      img.alt = `Preview SS ${idx + 1}`;
-      const url = URL.createObjectURL(file);
-      img.dataset.objUrl = url;
-      img.src = url;
-      const sel = document.createElement("select");
-      sel.className = "ss-role-sel";
-      [["quote", "Quote"], ["equity", "Equity"], ["chart", "Chart"]].forEach(([val, lbl]) => {
-        const opt = document.createElement("option");
-        opt.value = val; opt.textContent = lbl;
-        if (ssBatchData[idx]?.role === val) opt.selected = true;
-        sel.appendChild(opt);
-      });
-      sel.addEventListener("click", (ev) => ev.stopPropagation());
-      sel.addEventListener("change", () => {
-        if (ssBatchData[idx]) {
-          ssBatchData[idx].role = sel.value;
-          ssBatchData[idx].manualRole = true;
-          syncSsInputsFromBatch(idx);
-          $("ssStatus").textContent = `SS${idx + 1} diubah ke ${sel.value.toUpperCase()} — klik Baca SS Aktif jika ingin scan ulang.`;
-        }
-      });
-      wrap.append(img, sel);
-      wrap.addEventListener("click", () => {
-        syncSsInputsFromBatch(idx);
-        const item = ssBatchData[idx];
-        if (item) $("ssStatus").textContent = `SS${idx + 1} (${item.role.toUpperCase()}) • ${item.raw || "Cek angka manual"}`;
-      });
-      thumbsHost.appendChild(wrap);
-    });
-  }
-
-  $("ssScanActiveBtn").addEventListener("click", async () => {
-    if (!ssBatchData.length) return;
-    await scanSingleSs(activeSsIdx);
-    renderSsThumbs(ssBatchData.map((d) => d.file));
-    syncSsInputsFromBatch(activeSsIdx);
-    const item = ssBatchData[activeSsIdx];
-    $("ssStatus").textContent = `Scan ulang SS${activeSsIdx + 1} (${item?.role || "-"}): ${item?.raw || "-"}`;
+    switchTab("hasil");
   });
 
-  $("ssFile").addEventListener("change", async (e) => {
-    const files = Array.from(e.target.files || []);
-    if (!files.length) return;
-    activeSsIdx = 0;
-    ssBatchData = files.map((file, idx) => ({
-      idx, file, role: ROLE_KEYS[idx] || "chart", manualRole: false,
-      bid: null, ask: null, spread: null, equity: null, pts: null, raw: ""
-    }));
-    renderSsThumbs(files);
-    $("ssPanel").classList.add("show");
-    if (typeof Tesseract === "undefined") {
-      $("ssStatus").textContent = `${files.length} preview siap. Atur peran Quote/Equity/Chart lalu isi manual.`;
-      return;
-    }
-
-    for (let i = 0; i < files.length; i++) {
-      await scanSingleSs(i);
-    }
-    renderSsThumbs(files);
-    syncSsInputsFromBatch(0);
-    const summary = ssBatchData.map((d, idx) => `SS${idx + 1}[${d.role}]:${d.raw || "-"}`).join(" | ");
-    $("ssStatus").textContent = `${summary} — cek lalu klik Terapkan.`;
-  });
-
-  document.querySelectorAll("#tfGroup button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("#pairSeg button").forEach((b) => b.addEventListener("click", () => {
+    sym = b.dataset.sym;
+    document.querySelectorAll("#pairSeg button").forEach((x) => x.classList.toggle("active", x === b));
+    renderRisk(); renderChartAndHasil();
+  }));
+  document.querySelectorAll("#tfCardGrid button").forEach((b) => b.addEventListener("click", () => {
     tf = b.dataset.tf;
-    document.querySelectorAll("#tfGroup button").forEach((x) => x.classList.toggle("active", x === b));
-    analyze(true);
+    document.querySelectorAll("#tfCardGrid button").forEach((x) => x.classList.toggle("active", x === b));
   }));
-  const CENT_PRESETS = { BTCUSD: 185.17, XAUUSD: 1853045 };
-  document.querySelectorAll("#pairGroup button").forEach((b) => b.addEventListener("click", () => {
-    const sym = b.dataset.symbol;
-    $("symbolSelect").value = sym;
-    document.querySelectorAll("#pairGroup button").forEach((x) => x.classList.toggle("active", x === b));
-    if (CENT_PRESETS[sym]) { $("centPerPtInput").value = CENT_PRESETS[sym]; saveState(); }
-    analyze(true);
+  document.querySelectorAll(".tf-bar .tf-btn").forEach((b) => b.addEventListener("click", () => {
+    tf = b.dataset.tf;
+    document.querySelectorAll(".tf-bar .tf-btn").forEach((x) => x.classList.toggle("active", x === b));
+    renderChartAndHasil();
   }));
-  $("linesBtn").addEventListener("click", () => { showLines = !showLines; $("linesBtn").classList.toggle("active", showLines); renderHighcharts(); });
-  $("anchorMt5Btn").addEventListener("click", () => { showLines = true; $("linesBtn").classList.add("active"); analyze(false); });
-  $("ssOnlyBtn").addEventListener("click", () => { ssOnlyMode = !ssOnlyMode; applySsOnlyLock(); analyze(false); });
-  $("runBtn").addEventListener("click", () => analyze(true));
-  $("lossBtn").addEventListener("click", () => { if (lossCount < SPLIT) lossCount++; saveState(); analyze(false); });
-  $("resetLossBtn").addEventListener("click", () => { lossCount = 0; saveState(); analyze(false); });
+
+  document.querySelectorAll(".mode-opt").forEach((el) => el.addEventListener("click", () => {
+    document.querySelectorAll(".mode-opt").forEach((x) => x.classList.remove("active"));
+    el.classList.add("active");
+  }));
+  $("turboSwitch").addEventListener("click", () => {
+    turboOn = !turboOn;
+    $("turboSwitch").classList.toggle("off", !turboOn);
+    $("turboState").textContent = turboOn ? "ON" : "OFF";
+  });
+  document.querySelectorAll("#patternGrid .pat-btn").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll("#patternGrid .pat-btn").forEach((x) => x.classList.remove("active"));
+    b.classList.add("active");
+  }));
+  document.querySelectorAll("#planGrid .plan-btn").forEach((b) => b.addEventListener("click", () => {
+    planPrice = Number(b.dataset.price) || 200000;
+    document.querySelectorAll("#planGrid .plan-btn").forEach((x) => x.classList.remove("active"));
+    b.classList.add("active");
+    renderPlan();
+  }));
+  $("planQty").addEventListener("input", renderPlan);
+  ["inModal", "inRiskPct"].forEach((id) => $(id).addEventListener("input", renderRisk));
+
   $("themeBtn").addEventListener("click", () => {
     const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", next);
     $("themeBtn").textContent = next === "light" ? "☀" : "☾";
-    saveState();
-    if (hcChart) { hcChart.destroy(); hcChart = null; }
-    renderHighcharts();
+    renderChartAndHasil();
   });
-  $("copyBtn").addEventListener("click", async () => {
-    const { side, order, sl, tp1, tp2, tp3, lot, saran, tier } = state;
-    try {
-      await navigator.clipboard.writeText(`${side} | Order ${order} | SL ${sl} | TP ${tp1}/${tp2}/${tp3} | Lot ${lot} (Saran SL ${saran}, ${tier})`);
-      $("copyBtn").textContent = "OK";
-      setTimeout(() => { $("copyBtn").textContent = "Salin"; }, 1200);
-    } catch (_) {}
+  $("refreshBtn").addEventListener("click", () => switchTab("chart"));
+  $("connBtn").addEventListener("click", () => { $("connBanner").style.display = "flex"; });
+  $("connClose").addEventListener("click", () => { $("connBanner").style.display = "none"; });
+  $("clrHistBtn").addEventListener("click", () => { historyItems = []; renderHistory(); });
+  $("dlHistBtn").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(historyItems, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "history-analisa.json"; a.click();
+    URL.revokeObjectURL(url);
   });
-  document.querySelectorAll("#viewGroup button").forEach((b) => b.addEventListener("click", () => { viewMode = b.dataset.view; applyViewMode(); }));
-  $("riskDrawerBtn").addEventListener("click", () => {
-    const open = $("riskDrawer").classList.toggle("show");
-    $("riskDrawerBtn").classList.toggle("active", open);
-  });
-  window.addEventListener("resize", () => { if (viewMode === "chart" && hcChart) hcChart.reflow(); });
 
-  applyViewMode();
-  analyze(true);
+  renderRisk();
+  renderHistory();
+  renderPlan();
 })();
 </script>
 </body>
