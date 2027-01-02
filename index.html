@@ -240,6 +240,7 @@
       <span><i class="dot" style="background:#d4d4d8;"></i>TP2</span>
       <span><i class="dot" style="background:#ffffff;"></i>TP3</span>
       <span><i class="dot" style="background:#9ca3af;"></i>EMA 20/50</span>
+      <span><i class="dot" style="background:#eab308;"></i>PEND</span>
     </div>
   </div>
 
@@ -273,6 +274,18 @@
           <option value="PRESET">Preset Cepat</option>
         </select>
       </div>
+      <div class="field">
+        <label>Mode Pending</label>
+        <select id="inPendMode">
+          <option value="OFF">OFF (NOW saja)</option>
+          <option value="LIMIT">Limit (EMA20)</option>
+          <option value="STOP">Stop (Breakout)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Jarak Pending (×ATR)</label>
+        <input type="number" step="0.1" id="inPendMult" value="0.6" />
+      </div>
     </div>
     <div class="hint" id="indHint">EMA20: - · EMA50: - · RSI14: - · ATR14: - · Geser 1 jari untuk pan, cubit 2 jari untuk zoom.</div>
   </details>
@@ -293,6 +306,8 @@
     riskPct: 50,
     sideMode: "AUTO",
     stepMode: "ATR",
+    pendMode: "OFF",
+    pendMult: 0.6,
     bars: [],
     source: "Simulasi Lokal",
     viewCount: 68,
@@ -308,7 +323,7 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         sym: state.sym, tf: state.tf, bid: state.bid, ask: state.ask,
-        modal: state.modal, riskPct: state.riskPct, sideMode: state.sideMode, stepMode: state.stepMode
+        modal: state.modal, riskPct: state.riskPct, sideMode: state.sideMode, stepMode: state.stepMode, pendMode: state.pendMode, pendMult: state.pendMult
       }));
     } catch (_) {}
   }
@@ -427,7 +442,11 @@
     const tp2 = isSell ? now - step * 1.9 : now + step * 1.9;
     const tp3 = isSell ? now - step * 2.9 : now + step * 2.9;
 
-    return { bars, e20, e50, rsi, atr, side, isSell, now, spread, sl, tp1, tp2, tp3 };
+    const pendDist = Math.max(atr * (Number(state.pendMult) || 0.6), state.sym === "BTCUSD" ? 35 : 1.4);
+    let pendVal = null, pendLabel = "";
+    if (state.pendMode === "LIMIT") { pendVal = isSell ? now + pendDist : now - pendDist; pendLabel = isSell ? "SELL LMT" : "BUY LMT"; }
+    else if (state.pendMode === "STOP") { pendVal = isSell ? now - pendDist : now + pendDist; pendLabel = isSell ? "SELL STP" : "BUY STP"; }
+    return { bars, e20, e50, rsi, atr, side, isSell, now, spread, sl, tp1, tp2, tp3, pendVal, pendLabel };
   }
 
   function fmt(v) {
@@ -447,7 +466,7 @@
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const { bars, e20, e50, rsi, atr, side, isSell, now, spread, sl, tp1, tp2, tp3 } = computeLevels();
+    const { bars, e20, e50, rsi, atr, side, isSell, now, spread, sl, tp1, tp2, tp3, pendVal, pendLabel } = computeLevels();
 
     $("sideTxt").textContent = side;
     $("nowTxt").textContent = fmt(now);
@@ -455,7 +474,8 @@
     $("riskTxt").textContent = `$${((state.modal * state.riskPct) / 100).toFixed(2)}`;
     $("chartMeta").textContent = `${state.sym} · ${state.tf} · ${state.source}`;
     $("indHint").textContent = `EMA20: ${fmt(e20.at(-1))} · EMA50: ${fmt(e50.at(-1))} · RSI14: ${rsi.toFixed(1)} · ATR14: ${fmt(atr)} · Geser 1 jari / cubit 2 jari.`;
-    $("copyLine").textContent = `${state.sym} ${state.tf} ${side} | NOW ${fmt(now)} | SL ${fmt(sl)} | TP1 ${fmt(tp1)} | TP2 ${fmt(tp2)} | TP3 ${fmt(tp3)}`;
+    const pendPart = pendVal != null ? ` | ${pendLabel} ${fmt(pendVal)}` : "";
+    $("copyLine").textContent = `${state.sym} ${state.tf} ${side} | NOW ${fmt(now)}${pendPart} | SL ${fmt(sl)} | TP1 ${fmt(tp1)} | TP2 ${fmt(tp2)} | TP3 ${fmt(tp3)}`;
 
     const rightW = 74;
     const plotW = Math.max(120, w - rightW);
@@ -470,8 +490,9 @@
     const startIdx = Math.max(0, endIdx - count);
     const slice = bars.slice(startIdx, endIdx);
 
-    let minP = Math.min(now, sl, tp1, tp2, tp3);
-    let maxP = Math.max(now, sl, tp1, tp2, tp3);
+    const allLv = [now, sl, tp1, tp2, tp3].concat(pendVal != null ? [pendVal] : []);
+    let minP = Math.min(...allLv);
+    let maxP = Math.max(...allLv);
     for (const b of slice) {
       if (b[3] < minP) minP = b[3];
       if (b[2] > maxP) maxP = b[2];
@@ -537,6 +558,7 @@
       { label: "TP1", val: tp1, color: "#a1a1aa", dash: [4, 4] },
       { label: "TP2", val: tp2, color: "#d4d4d8", dash: [3, 3] },
       { label: "TP3", val: tp3, color: "#ffffff", dash: [2, 3] },
+      ...(pendVal != null ? [{ label: "PEND", val: pendVal, color: "#eab308", dash: [6, 3] }] : []),
       { label: "NOW", val: now, color: "#f4f4f5", dash: [] }
     ];
     for (const lv of levels) {
@@ -639,7 +661,11 @@
   bindInput("inModal", () => { state.modal = Math.max(1, Number($("inModal").value) || 50); });
   bindInput("inRisk", () => { state.riskPct = Math.max(1, Math.min(100, Number($("inRisk").value) || 50)); });
   bindInput("inSide", () => { state.sideMode = $("inSide").value; });
+  $("inPendMode").value = state.pendMode || "OFF";
+  $("inPendMult").value = state.pendMult ?? 0.6;
   bindInput("inStepMode", () => { state.stepMode = $("inStepMode").value; });
+  bindInput("inPendMode", () => { state.pendMode = $("inPendMode").value; });
+  bindInput("inPendMult", () => { state.pendMult = Math.max(0.1, Number($("inPendMult").value) || 0.6); });
 
   $("syncBtn").addEventListener("click", loadBars);
   $("resetBtn").addEventListener("click", () => { state.offset = 0; state.viewCount = 68; draw(); });
@@ -655,7 +681,7 @@
       document.body.removeChild(ta);
     }
     $("copyBtn").textContent = ok ? "✓" : "!";
-    setTimeout(() => { $("copyBtn").textContent = "⧉" ? "Salin" : "Salin"; }, 1100);
+    setTimeout(() => { $("copyBtn").textContent = "Salin"; }, 1100);
   });
 
   window.addEventListener("resize", draw);
