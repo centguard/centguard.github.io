@@ -22,12 +22,12 @@
   }
   * { box-sizing:border-box; }
   html, body { margin:0; height:100dvh; overflow:hidden; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; }
-  .wrap { max-width:1080px; height:100dvh; margin:0 auto; padding:6px; display:flex; flex-direction:column; gap:6px; overflow:hidden; }
 
+  .wrap { max-width:1080px; height:100dvh; margin:0 auto; padding:4px; display:flex; flex-direction:column; gap:4px; overflow:hidden; }
   .hdr {
-    display:flex; flex-direction:column; gap:5px;
-    background:var(--panel); border:1px solid var(--border); border-radius:11px;
-    padding:7px 9px; flex-shrink:0;
+    display:flex; flex-direction:column; gap:3px;
+    background:var(--panel); border:1px solid var(--border); border-radius:9px;
+    padding:5px 7px; flex-shrink:0;
   }
   .hdr-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
   .brand { display:inline-flex; align-items:center; gap:7px; min-width:0; }
@@ -45,34 +45,34 @@
   }
 
   .bar {
-    display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between;
-    background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:6px 8px; flex-shrink:0;
+    display:flex; flex-wrap:nowrap; gap:4px; align-items:center; justify-content:space-between;
+    background:var(--panel); border:1px solid var(--border); border-radius:9px; padding:4px 6px; flex-shrink:0; overflow-x:auto;
   }
   .group { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
   select, button, input {
     background:var(--panel-2); color:var(--text); border:1px solid var(--border);
-    border-radius:7px; padding:5px 8px; font-size:0.76rem; font-weight:600;
+    border-radius:6px; padding:4px 6px; font-size:0.7rem; font-weight:600; white-space:nowrap;
   }
   button { cursor:pointer; }
   button.active { background:var(--active-bg); color:var(--active-fg); border-color:var(--active-bg); }
   .view-tabs { display:flex; gap:6px; align-items:center; justify-content:space-between; flex-wrap:wrap; flex-shrink:0; }
 
   .chart-box {
-    width:100%; flex:1 1 auto; min-height:220px;
-    border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--panel);
+    width:100%; flex:1 1 100%; min-height:68dvh;
+    border:1px solid var(--border); border-radius:9px; overflow:hidden; background:var(--panel);
     position:relative;
   }
   .chart-box.hidden-view { display:none; }
   .ohlc-strip {
-    display:flex; align-items:center; justify-content:space-between; gap:8px;
-    padding:4px 8px; border-bottom:1px solid var(--border); background:var(--panel-2);
-    font-family:ui-monospace,monospace; font-size:0.68rem; color:var(--muted);
-    overflow-x:auto; white-space:nowrap;
+    display:flex; align-items:center; justify-content:space-between; gap:6px;
+    padding:2px 6px; border-bottom:1px solid var(--border); background:var(--panel-2);
+    font-family:ui-monospace,monospace; font-size:0.65rem; color:var(--muted);
+    overflow:hidden; white-space:nowrap;
   }
   .mt5-quote-bar {
-    display:flex; align-items:center; justify-content:space-between; gap:6px;
-    padding:4px 8px; border-bottom:1px solid var(--border); background:var(--panel);
-    font-family:ui-monospace,monospace; font-size:0.69rem;
+    display:flex; align-items:center; justify-content:space-between; gap:4px;
+    padding:2px 6px; border-bottom:1px solid var(--border); background:var(--panel);
+    font-family:ui-monospace,monospace; font-size:0.65rem;
   }
   .mt5-quote-bar .q-side {
     flex:1; display:flex; align-items:center; justify-content:space-between;
@@ -208,7 +208,7 @@
       <div class="q-mid" id="qSpreadTxt">SP -</div>
       <div class="q-side"><span>ASK</span><strong id="qAskTxt">-</strong></div>
     </div>
-    <div id="hcHost" style="height:calc(100% - 55px);"></div>
+    <div id="hcHost" style="height:calc(100% - 48px);"></div>
   </div>
 
   <div class="order-pane" id="orderPane">
@@ -402,10 +402,17 @@
     if (hcChart) { try { hcChart.destroy(); } catch (_) {} hcChart = null; }
 
     hcChart = Highcharts.stockChart(host, {
-      chart: { backgroundColor: isLight ? "#f8fafc" : "#0b0d11", animation: false },
+      chart: {
+        backgroundColor: isLight ? "#f8fafc" : "#0b0d11",
+        animation: false,
+        panning: { enabled: true, type: "x" },
+        panKey: undefined,
+        zooming: { pinchType: "x", mouseWheel: { enabled: true, type: "x" } },
+        spacing: [4, 2, 4, 2]
+      },
       credits: { enabled: false },
       rangeSelector: { enabled: false },
-      navigator: { enabled: true, height: 22, margin: 4 },
+      navigator: { enabled: true, height: 28, margin: 2, handles: { backgroundColor: "#e4e4e7", borderColor: "#09090b" } },
       scrollbar: { enabled: false },
       tooltip: { enabled: false },
       xAxis: {
@@ -415,7 +422,7 @@
       yAxis: {
         opposite: true,
         gridLineColor: isLight ? "#e2e8f0" : "#151922",
-        labels: { style: { color: isLight ? "#475569" : "#9ca3af", fontSize: "10px" } },
+        labels: { align: "left", x: 4, style: { color: isLight ? "#475569" : "#9ca3af", fontSize: "10px", fontFamily: "ui-monospace,monospace" } },
         plotLines
       },
       series: [
