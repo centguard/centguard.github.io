@@ -63,6 +63,13 @@
     position:relative;
   }
   .chart-box.hidden-view { display:none; }
+  .ohlc-strip {
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:4px 8px; border-bottom:1px solid var(--border); background:var(--panel-2);
+    font-family:ui-monospace,monospace; font-size:0.68rem; color:var(--muted);
+    overflow-x:auto; white-space:nowrap;
+  }
+  .ohlc-strip strong { color:var(--text); font-weight:600; }
   #echartsHost { width:100%; height:100%; }
 
   .order-pane { display:none; flex:1 1 auto; min-height:0; overflow-y:auto; flex-direction:column; gap:8px; }
@@ -179,7 +186,11 @@
   </div>
 
   <div class="chart-box" id="chartHost">
-    <div id="echartsHost"></div>
+    <div class="ohlc-strip" id="ohlcStrip">
+      <span id="ohlcTxt">Siap</span>
+      <button type="button" id="resetZoomBtn" style="padding:2px 6px;font-size:0.66rem;">Reset Zoom</button>
+    </div>
+    <div id="echartsHost" style="height:calc(100% - 27px);"></div>
   </div>
 
   <div class="order-pane" id="orderPane">
@@ -363,15 +374,32 @@
       }
     }
 
+    function updateStrip(idx) {
+      const i = Math.max(0, Math.min(lastRows.length - 1, idx ?? lastRows.length - 1));
+      const r = lastRows[i];
+      const t = new Date(r.time * 1000).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" });
+      const e12 = ema12[i], e34 = ema34[i];
+      $("ohlcTxt").innerHTML = `${tf} · <strong>${t}</strong> · O ${r.open.toFixed(2)} H ${r.high.toFixed(2)} L ${r.low.toFixed(2)} C ${r.close.toFixed(2)} · E12 ${Number(e12).toFixed(2)} E34 ${Number(e34).toFixed(2)}`;
+    }
+    updateStrip(lastRows.length - 1);
+    ch.off("updateAxisPointer");
+    ch.on("updateAxisPointer", (ev) => {
+      const di = ev?.axesInfo?.[0]?.value;
+      if (typeof di === "number") updateStrip(di);
+    });
+
     ch.setOption({
       animation: false,
       backgroundColor: isLight ? "#f8fafc" : "#0b0d11",
       tooltip: {
         trigger: "axis",
         confine: true,
-        backgroundColor: isLight ? "rgba(248,250,252,0.95)" : "rgba(18,21,28,0.94)",
-        borderColor: isLight ? "#cbd5e1" : "#2a303c",
-        textStyle: { color: isLight ? "#0f172a" : "#f4f4f5", fontSize: 10, fontFamily: "ui-monospace,monospace" },
+        alwaysShowContent: false,
+        enterable: false,
+        backgroundColor: "transparent",
+        borderWidth: 0,
+        padding: 0,
+        extraCssText: "box-shadow:none;pointer-events:none;",
         axisPointer: {
           type: "cross",
           label: {
@@ -384,22 +412,7 @@
             }
           }
         },
-        formatter: (params) => {
-          if (!Array.isArray(params) || !params.length) return "";
-          const t = params[0].axisValue || "";
-          const cItem = params.find((p) => p.seriesType === "candlestick");
-          const lines = [`<b>${t}</b>`];
-          if (cItem && Array.isArray(cItem.data)) {
-            const [, o, c, l, h] = cItem.data;
-            lines.push(`O:${Number(o).toFixed(2)} H:${Number(h).toFixed(2)} L:${Number(l).toFixed(2)} C:${Number(c).toFixed(2)}`);
-          }
-          params.forEach((p) => {
-            if (p.seriesType === "line" && p.value !== undefined && p.value !== "") {
-              lines.push(`${p.seriesName}:${Number(p.value).toFixed(2)}`);
-            }
-          });
-          return lines.join("<br/>");
-        }
+        formatter: () => ""
       },
       grid: { left: 8, right: 102, top: 18, bottom: 38 },
       xAxis: {
@@ -660,6 +673,10 @@
   $("riskDrawerBtn").addEventListener("click", () => {
     const open = $("riskDrawer").classList.toggle("show");
     $("riskDrawerBtn").classList.toggle("active", open);
+  });
+  $("resetZoomBtn").addEventListener("click", () => {
+    if (!ecChart) return;
+    ecChart.dispatchAction({ type: "dataZoom", start: 55, end: 100 });
   });
   window.addEventListener("resize", () => { if (viewMode === "chart" && ecChart) ecChart.resize(); });
 
