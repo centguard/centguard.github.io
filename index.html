@@ -3,50 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Analisa Chart Otomatis — Twelve Data + LWC (Fixed)</title>
-<script>
-  window.__lwcReady = false;
-  window.__lwcFailed = false;
-  window.__lwcListeners = [];
-  window.onLwcReady = function (fn) {
-    if (window.__lwcReady && typeof LightweightCharts !== "undefined") fn();
-    else window.__lwcListeners.push(fn);
-  };
-  (function loadLwc() {
-    const urls = [
-      "https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js",
-      "https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js",
-      "https://cdnjs.cloudflare.com/ajax/libs/lightweight-charts/4.2.0/lightweight-charts.standalone.production.js"
-    ];
-    let idx = 0;
-    function tryNext() {
-      if (typeof LightweightCharts !== "undefined") {
-        window.__lwcReady = true;
-        window.__lwcListeners.splice(0).forEach((fn) => fn());
-        return;
-      }
-      if (idx >= urls.length) {
-        window.__lwcFailed = true;
-        window.__lwcListeners.splice(0).forEach((fn) => fn());
-        return;
-      }
-      const s = document.createElement("script");
-      s.src = urls[idx++];
-      s.async = true;
-      s.onload = () => {
-        if (typeof LightweightCharts !== "undefined") {
-          window.__lwcReady = true;
-          window.__lwcListeners.splice(0).forEach((fn) => fn());
-        } else {
-          tryNext();
-        }
-      };
-      s.onerror = tryNext;
-      document.head.appendChild(s);
-    }
-    tryNext();
-  })();
-</script>
+<title>Analisa Chart Otomatis — TradingView Embed</title>
+<script src="https://s3.tradingview.com/tv.js"></script>
 <style>
   :root, [data-theme="dark"] {
     --bg:#0b0d11; --panel:#12151c; --panel-2:#191d26; --border:#2a303c;
@@ -200,10 +158,7 @@
     overflow-x:auto; white-space:nowrap;
   }
   .ohlc-bar strong { color:var(--text); }
-  .chart-shell { position:relative; border:1px solid var(--border); border-radius:12px; overflow:hidden; background:#0b0e14; height:420px; touch-action:pan-y pinch-zoom; -webkit-user-select:none; user-select:none; }
-  .tv-watermark { position:absolute; left:10px; bottom:10px; z-index:4; pointer-events:none; font-size:0.85rem; font-weight:900; letter-spacing:0.06em; color:rgba(244,244,245,.22); background:rgba(11,13,17,.45); padding:2px 7px; border-radius:6px; border:1px solid rgba(255,255,255,.06); }
-  .chart-hud { position:absolute; left:10px; top:10px; z-index:4; pointer-events:none; display:flex; gap:6px; flex-wrap:wrap; font-family:ui-monospace,monospace; font-size:0.68rem; }
-  .chart-hud span { background:rgba(18,21,28,.82); border:1px solid var(--border); color:var(--text); padding:2px 6px; border-radius:6px; }
+  .chart-shell { position:relative; border:1px solid var(--border); border-radius:12px; overflow:hidden; background:#0b0e14; height:410px; touch-action:none; -webkit-user-select:none; user-select:none; }
   #hcPlot { width:100%; height:100%; touch-action:none; }
   .ind-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .ind-cell { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:8px 11px; display:flex; justify-content:space-between; align-items:center; font-family:ui-monospace,monospace; font-size:0.78rem; }
@@ -393,9 +348,10 @@
             <small>⏱ Status</small>
             <strong>KEDALUWARSA</strong>
           </div>
-          <button type="button" class="copy-ico" id="copyBtn" title="Salin">⧉</button>
+          <button type="button" class="copy-ico" id="copyBtn" title="Salin Blok MT5">⧉</button>
         </div>
       </div>
+      <div class="info-box" id="mt5CopyBox" style="font-family:ui-monospace,monospace; font-size:0.71rem; white-space:pre-line; margin-top:2px;"></div>
     </div>
 
     <div class="warn-box" style="background:var(--panel); color:var(--muted); border-color:var(--border); font-weight:400;">
@@ -406,7 +362,7 @@
     <div class="score-row">
       <div>
         <div style="font-size:0.8rem; font-weight:800;">B - Cukup <span style="font-weight:400; color:var(--muted); font-size:0.72rem;">· Skor setup, bukan peluang profit</span></div>
-        <div style="font-family:ui-monospace,monospace; font-size:0.74rem; margin-top:2px;">Maks 3 menit · <span class="ask" id="askLabel">Ask 46949.43</span> / <span class="bid" id="bidLabel">Bid 46948.43</span></div>
+        <div style="font-family:ui-monospace,monospace; font-size:0.74rem; margin-top:2px;">Maks 3 menit · <span class="ask" id="askLabel">Ask 46798.31</span> / <span class="bid" id="bidLabel">Bid 46791.91</span></div>
       </div>
       <div class="score-num">75%</div>
     </div>
@@ -426,9 +382,7 @@
     <div class="ohlc-bar" id="ohlcBar">OHLC: sentuh / geser candle untuk inspeksi</div>
     <div id="hasilChartSlot">
       <div class="chart-shell" id="chartShell">
-        <div class="chart-hud" id="chartHud"><span>Twelve Data</span><span>EMA 20/50</span></div>
         <div id="tvChartContainer" style="width:100%; height:100%;"></div>
-        <div class="tv-watermark">TV · TD</div>
       </div>
     </div>
 
@@ -463,10 +417,13 @@
         <div class="field"><label>Risiko (%)</label><input type="number" id="inRiskPct" value="50" min="1" max="100" /></div>
       </div>
 
-      <div style="font-size:0.84rem; font-weight:800; margin-top:12px;">Harga Real-Time (Opsional)</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px;">
+        <span style="font-size:0.84rem; font-weight:800;">Harga Real-Time (Opsional)</span>
+        <button type="button" class="pill-btn" id="syncMt5Btn">Pakai 46791.91 / 46798.31</button>
+      </div>
       <div class="grid-2" style="margin-top:6px;">
-        <div class="field"><label>Ask</label><input type="number" id="inAsk" step="0.01" value="95420.00" /></div>
-        <div class="field"><label>Bid</label><input type="number" id="inBid" step="0.01" value="95400.00" /></div>
+        <div class="field"><label>Ask</label><input type="number" id="inAsk" step="0.01" value="46798.31" /></div>
+        <div class="field"><label>Bid</label><input type="number" id="inBid" step="0.01" value="46791.91" /></div>
       </div>
 
       <div style="font-size:0.84rem; font-weight:800; margin-top:12px;">Jadwal Berita Besar (Opsional)</div>
@@ -537,6 +494,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   let sym = "BTCUSD", tf = "M15", turboOn = true, planPrice = 200000;
+  const HIST_STORAGE_KEY = "centguard_history_v1";
   let historyItems = [
     { pair: "BTCUSD", mode: "AUTO TURBO SELL", status: "KEDALUWARSA", time: "Sab, 02 Jan 2027, 13.57 WIB", score: "75%", entry: "46948.43", sl: "47040.00", rr: "1.07", tp1: "46850.00", tp2: "46750.00" },
     { pair: "XAUUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Sab, 02 Jan 2027, 13.56 WIB", score: "72%", entry: "3575.80", sl: "3575.30", rr: "1.10", tp1: "3576.35", tp2: "3576.85" },
@@ -549,6 +507,13 @@
     { pair: "BTCUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Rab, 30 Des 2026, 16.40 WIB", score: "69%", entry: "48920.00", sl: "48810.00", rr: "1.08", tp1: "49040.00", tp2: "49160.00" },
     { pair: "XAUUSD", mode: "AUTO TURBO BUY", status: "KEDALUWARSA", time: "Rab, 30 Des 2026, 14.15 WIB", score: "71%", entry: "3564.40", sl: "3561.20", rr: "1.15", tp1: "3568.10", tp2: "3572.00" }
   ];
+  try {
+    const savedHist = JSON.parse(localStorage.getItem(HIST_STORAGE_KEY) || "null");
+    if (Array.isArray(savedHist)) historyItems = savedHist;
+  } catch (_) {}
+  function saveHistory() {
+    try { localStorage.setItem(HIST_STORAGE_KEY, JSON.stringify(historyItems)); } catch (_) {}
+  }
 
   const FEED_PROXY = "https://analisa-proxy.qc-8a2.workers.dev/api/market";
   let lastSourceLabel = "Simulasi Lokal";
@@ -651,13 +616,8 @@
   }
 
 
-  let lwcChart = null;
-  let candleSeries = null;
-  let ema20Series = null;
-  let ema50Series = null;
-  let priceLines = [];
+  let tvWidgetInstance = null;
   let fetchSeq = 0;
-  let lastBars = null;
 
   function mountChartShell(targetTab) {
     const shell = $("chartShell");
@@ -665,202 +625,77 @@
     if (shell && dest && shell.parentElement !== dest) dest.appendChild(shell);
   }
 
-  function clearPriceLines() {
-    if (!candleSeries || !priceLines.length) return;
-    for (const pl of priceLines) {
-      try { candleSeries.removePriceLine(pl); } catch (_) {}
-    }
-    priceLines = [];
+  function mapTvSymbol(symbol) {
+    return symbol === "BTCUSD" ? "BINANCE:BTCUSDT" : "OANDA:XAUUSD";
   }
 
-  function ensureLightweightChart() {
+  function mapTvInterval(interval) {
+    if (interval === "M1") return "1";
+    if (interval === "M5") return "5";
+    if (interval === "M15") return "15";
+    if (interval === "M30") return "30";
+    if (interval === "H1") return "60";
+    if (interval === "H4") return "240";
+    return "5";
+  }
+
+  function renderTradingViewEmbed() {
     const host = $("tvChartContainer");
-    if (!host || typeof LightweightCharts === "undefined") return false;
+    if (!host) return;
     const isLight = document.documentElement.getAttribute("data-theme") === "light";
-
-    if (!lwcChart) {
-      host.innerHTML = "";
-      lwcChart = LightweightCharts.createChart(host, {
-        width: Math.max(260, host.clientWidth || 440),
-        height: Math.max(320, host.clientHeight || 420),
-        layout: {
-          background: { color: isLight ? "#f8fafc" : "#0b0d11" },
-          textColor: isLight ? "#0f172a" : "#9ca3af",
-          fontFamily: "ui-monospace, monospace"
-        },
-        grid: {
-          vertLines: { color: isLight ? "#e2e8f0" : "#181c24" },
-          horzLines: { color: isLight ? "#e2e8f0" : "#181c24" }
-        },
-        crosshair: {
-          mode: LightweightCharts.CrosshairMode.Normal,
-          vertLine: { color: "#71717a", style: LightweightCharts.LineStyle.Dashed, width: 1 },
-          horzLine: { color: "#71717a", style: LightweightCharts.LineStyle.Dashed, width: 1 }
-        },
-        rightPriceScale: {
-          borderColor: isLight ? "#cbd5e1" : "#2a303c"
-        },
-        timeScale: {
-          borderColor: isLight ? "#cbd5e1" : "#2a303c",
-          timeVisible: true,
-          secondsVisible: false
-        },
-        handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
-        handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true }
-      });
-
-      candleSeries = lwcChart.addCandlestickSeries({
-        upColor: "#f4f4f5",
-        downColor: "#27272a",
-        borderUpColor: "#f4f4f5",
-        borderDownColor: "#d4d4d8",
-        wickUpColor: "#f4f4f5",
-        wickDownColor: "#d4d4d8"
-      });
-
-      ema20Series = lwcChart.addLineSeries({
-        color: "#e4e4e7",
-        lineWidth: 2,
-        priceLineVisible: false,
-        lastValueVisible: false
-      });
-
-      ema50Series = lwcChart.addLineSeries({
-        color: "#71717a",
-        lineWidth: 1.5,
-        priceLineVisible: false,
-        lastValueVisible: false
-      });
-
-      lwcChart.subscribeCrosshairMove((param) => {
-        const bar = $("ohlcBar");
-        if (!bar || !param || !param.time || !candleSeries) return;
-        const p = param.seriesData.get(candleSeries);
-        if (!p) return;
-        const t = new Date(Number(param.time) * 1000).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-        const e20 = param.seriesData.get(ema20Series)?.value;
-        const e50 = param.seriesData.get(ema50Series)?.value;
-        bar.innerHTML = `<strong>${t}</strong> · O <strong>${p.open.toFixed(2)}</strong> H <strong>${p.high.toFixed(2)}</strong> L <strong>${p.low.toFixed(2)}</strong> C <strong>${p.close.toFixed(2)}</strong>` +
-          (e20 != null ? ` · E20 ${e20.toFixed(2)}` : "") +
-          (e50 != null ? ` · E50 ${e50.toFixed(2)}` : "");
-      });
-    } else {
-      lwcChart.applyOptions({
-        width: Math.max(260, host.clientWidth || 440),
-        height: Math.max(320, host.clientHeight || 420),
-        layout: {
-          background: { color: isLight ? "#f8fafc" : "#0b0d11" },
-          textColor: isLight ? "#0f172a" : "#9ca3af"
-        }
-      });
-    }
-    return true;
-  }
-
-  function applyBarsToChart(bars) {
-    if (!bars || !bars.length) return;
-    lastBars = bars;
-
-    const closes = bars.map((d) => d[4]);
-    const e20s = emaSeries(closes, 20);
-    const e50s = emaSeries(closes, 50);
-    const rsi14 = calcRSI(closes, 14);
-    const atr14 = calcATR(bars, 14);
-    const isSell = e20s.at(-1) <= e50s.at(-1);
-    const side = isSell ? "SELL" : "BUY";
-
-    const sl = sym === "BTCUSD" ? 47040 : 3555;
-    const entry = sym === "BTCUSD" ? 46948.43 : 3550.2;
-    const tp1 = sym === "BTCUSD" ? 46850 : 3545;
-    const tp2 = sym === "BTCUSD" ? 46750 : 3538;
+    const tvSymbol = mapTvSymbol(sym);
+    const interval = mapTvInterval(tf);
 
     const srcNoteStrong = document.querySelector("#paneHasil .warn-box strong");
-    if (srcNoteStrong) srcNoteStrong.textContent = lastSourceLabel;
+    if (srcNoteStrong) srcNoteStrong.textContent = `TradingView Embed (${tvSymbol})`;
     const barSrcEl = document.querySelector("#paneChart .section-head span");
-    if (barSrcEl) barSrcEl.textContent = `${bars.length} candle/TF`;
+    if (barSrcEl) barSrcEl.textContent = tvSymbol;
 
-    $("sigSide").textContent = side;
-    $("sigSide").className = "sig-side" + (isSell ? "" : " buy");
-    $("sigSub").textContent = `${side} NOW`;
-    $("sigMeta").textContent = `${sym} · ${lastSourceLabel} · TF ${tf}`;
+    $("sigMeta").textContent = `${sym} · TradingView Widget · TF ${tf}`;
     $("askLabel").textContent = `Ask ${Number($("inAsk").value).toFixed(2)}`;
     $("bidLabel").textContent = `Bid ${Number($("inBid").value).toFixed(2)}`;
-    $("ema20Val").textContent = e20s.at(-1).toFixed(2);
-    $("ema50Val").textContent = e50s.at(-1).toFixed(2);
-    if ($("rsi14Val")) $("rsi14Val").textContent = rsi14.toFixed(2);
-    if ($("atr14Val")) $("atr14Val").textContent = atr14.toFixed(2);
 
-    const hud = $("chartHud");
-    if (hud) hud.innerHTML = `<span>${sym} · ${tf}</span><span>${lastSourceLabel}</span><span>EMA 20/50</span>`;
-
-    if (!ensureLightweightChart()) {
-      const host = $("tvChartContainer");
-      if (host) {
-        host.innerHTML = `
-          <div style="padding:16px; color:var(--muted); font-size:0.8rem; display:flex; flex-direction:column; gap:8px;">
-            <div>${window.__lwcFailed ? "Semua CDN Lightweight Charts gagal dimuat (cek koneksi/ad-blocker)." : "Memuat Lightweight Charts (unpkg → jsdelivr → cdnjs)..."}</div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" class="pill-btn primary" id="retryLwcBtn">↻ Coba Muat Ulang</button>
-            </div>
-          </div>`;
-        const btn = document.getElementById("retryLwcBtn");
-        if (btn) btn.addEventListener("click", () => {
-          window.__lwcFailed = false;
-          renderChartAndHasil();
-        });
-      }
-      window.onLwcReady(() => {
-        if (ensureLightweightChart() && lastBars) applyBarsToChart(lastBars);
-      });
-      return;
+    const bar = $("ohlcBar");
+    if (bar) {
+      bar.innerHTML = `<strong>TV Embed</strong> · Simbol <strong>${tvSymbol}</strong> · Interval <strong>${tf}</strong> · Geser/cubit langsung di chart`;
     }
 
-    const dedupMap = new Map();
-    bars.forEach((d, i) => {
-      const t = Math.floor(Number(d[0]) / 1000);
-      if (!Number.isFinite(t)) return;
-      dedupMap.set(t, {
-        time: t,
-        open: Number(d[1]),
-        high: Number(d[2]),
-        low: Number(d[3]),
-        close: Number(d[4]),
-        e20: Number.isFinite(e20s[i]) ? +e20s[i].toFixed(2) : undefined,
-        e50: Number.isFinite(e50s[i]) ? +e50s[i].toFixed(2) : undefined
+    host.innerHTML = "";
+    if (typeof TradingView !== "undefined" && TradingView.widget) {
+      tvWidgetInstance = new TradingView.widget({
+        container_id: "tvChartContainer",
+        autosize: true,
+        symbol: tvSymbol,
+        interval,
+        timezone: "Asia/Jakarta",
+        theme: isLight ? "light" : "dark",
+        style: "1",
+        locale: "id",
+        enable_publishing: false,
+        allow_symbol_change: false,
+        hide_side_toolbar: true,
+        studies: ["EMA@tv-basicstudies"],
+        disabled_features: ["header_symbol_search", "header_compare"],
+        enabled_features: ["move_logo_to_main_pane"]
       });
-    });
-    const uniqueRows = Array.from(dedupMap.values()).sort((a, b) => a.time - b.time);
-    const formattedCandles = uniqueRows.map(({ time, open, high, low, close }) => ({ time, open, high, low, close }));
-    const formattedEma20 = uniqueRows.filter((r) => r.e20 !== undefined).map(({ time, e20 }) => ({ time, value: e20 }));
-    const formattedEma50 = uniqueRows.filter((r) => r.e50 !== undefined).map(({ time, e50 }) => ({ time, value: e50 }));
-
-    candleSeries.setData(formattedCandles);
-    ema20Series.setData(formattedEma20);
-    ema50Series.setData(formattedEma50);
-
-    clearPriceLines();
-    priceLines = [
-      candleSeries.createPriceLine({ price: sl, color: "#71717a", lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dashed, title: "SL" }),
-      candleSeries.createPriceLine({ price: entry, color: "#e4e4e7", lineWidth: 2, lineStyle: LightweightCharts.LineStyle.Solid, title: "Entry" }),
-      candleSeries.createPriceLine({ price: tp1, color: "#a1a1aa", lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dashed, title: "TP1" }),
-      candleSeries.createPriceLine({ price: tp2, color: "#52525b", lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dotted, title: "TP2" })
-    ];
-
-    const last = formattedCandles.at(-1);
-    if (last) {
-      const t = new Date(last.time * 1000).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-      $("ohlcBar").innerHTML = `<strong>${t}</strong> · O <strong>${last.open.toFixed(2)}</strong> H <strong>${last.high.toFixed(2)}</strong> L <strong>${last.low.toFixed(2)}</strong> C <strong>${last.close.toFixed(2)}</strong> · E20 ${e20s.at(-1).toFixed(2)} E50 ${e50s.at(-1).toFixed(2)}`;
+    } else {
+      host.innerHTML = `<div style="padding:14px; color:var(--muted); font-size:0.8rem;">Widget TradingView gagal dimuat. Periksa koneksi ke s3.tradingview.com/tv.js.</div>`;
     }
-    lwcChart.timeScale().fitContent();
   }
 
   async function renderChartAndHasil() {
     const seq = ++fetchSeq;
-    const fallback = genBars(sym, tf);
-    applyBarsToChart(fallback);
-    const live = await fetchMarketBars(sym, tf);
+    renderTradingViewEmbed();
+    // Optional background check to proxy endpoint for status badge honesty
+    const bars = await fetchMarketBars(sym, tf);
     if (seq !== fetchSeq) return;
-    if (live && live.length) applyBarsToChart(live);
+    const closes = bars.map((d) => d[4]);
+    const e20s = emaSeries(closes, 20);
+    const e50s = emaSeries(closes, 50);
+    $("ema20Val").textContent = e20s.at(-1).toFixed(2);
+    $("ema50Val").textContent = e50s.at(-1).toFixed(2);
+    $("rsi14Val").textContent = calcRSI(closes, 14).toFixed(2);
+    $("atr14Val").textContent = calcATR(bars, 14).toFixed(2);
   }
 
   function switchTab(tab) {
@@ -873,7 +708,7 @@
     if (tab === "chart" || tab === "hasil") {
       mountChartShell(tab);
       renderChartAndHasil();
-      requestAnimationFrame(() => { ensureLightweightChart(); if (lastBars) applyBarsToChart(lastBars); });
+      requestAnimationFrame(() => { renderTradingViewEmbed(); });
     }
     if (tab === "risk") renderRisk();
     if (tab === "history") renderHistory();
@@ -891,6 +726,7 @@
       tp1: sym === "BTCUSD" ? "46850.00" : "3545.00",
       tp2: sym === "BTCUSD" ? "46750.00" : "3538.00"
     });
+    saveHistory();
     switchTab("hasil");
   });
 
@@ -912,17 +748,59 @@
   document.querySelectorAll(".mode-opt").forEach((el) => el.addEventListener("click", () => {
     document.querySelectorAll(".mode-opt").forEach((x) => x.classList.remove("active"));
     el.classList.add("active");
+    analysisMode = el.dataset.mode || "combo";
+    syncSetupLabels();
   }));
-  $("turboSwitch").addEventListener("click", () => {
-    turboOn = !turboOn;
+  const SETUP_STORAGE_KEY = "centguard_setup_v1";
+  let analysisMode = "combo";
+  let patternFocus = "Otomatis (Terbaik)";
+  function syncSetupLabels() {
     $("turboSwitch").classList.toggle("off", !turboOn);
     $("turboState").textContent = turboOn ? "ON" : "OFF";
+    const strip = document.querySelector(".mode-strip");
+    if (strip) {
+      const modeText = analysisMode === "candle" ? "Candlestick Only" : "Candlestick + Indikator";
+      const turboText = turboOn ? "Turbo (M1+M5)" : "Standar";
+      strip.innerHTML = `<div>Mode: <strong>${modeText}</strong> · Pola: <strong>${patternFocus}</strong> · <span class="acc" id="turboLabel">${turboText}</span></div><button type="button" class="link-btn" id="goSetupBtn">Ubah</button>`;
+      const btn = document.getElementById("goSetupBtn");
+      if (btn) btn.addEventListener("click", () => switchTab("setup"));
+    }
+    try { localStorage.setItem(SETUP_STORAGE_KEY, JSON.stringify({ turboOn, analysisMode, patternFocus })); } catch (_) {}
+  }
+  try {
+    const savedSetup = JSON.parse(localStorage.getItem(SETUP_STORAGE_KEY) || "null");
+    if (savedSetup) {
+      if (typeof savedSetup.turboOn === "boolean") turboOn = savedSetup.turboOn;
+      if (savedSetup.analysisMode) analysisMode = savedSetup.analysisMode;
+      if (savedSetup.patternFocus) patternFocus = savedSetup.patternFocus;
+    }
+  } catch (_) {}
+  document.querySelectorAll(".mode-opt").forEach((x) => x.classList.toggle("active", x.dataset.mode === analysisMode));
+  document.querySelectorAll("#patternGrid .pat-btn").forEach((b) => b.classList.toggle("active", b.textContent.trim() === patternFocus));
+  syncSetupLabels();
+
+  $("turboSwitch").addEventListener("click", () => {
+    turboOn = !turboOn;
+    syncSetupLabels();
   });
   document.querySelectorAll("#patternGrid .pat-btn").forEach((b) => b.addEventListener("click", () => {
     document.querySelectorAll("#patternGrid .pat-btn").forEach((x) => x.classList.remove("active"));
     b.classList.add("active");
+    patternFocus = b.textContent.trim();
+    syncSetupLabels();
   }));
   ["inModal", "inRiskPct"].forEach((id) => $(id).addEventListener("input", renderRisk));
+  ["inBid", "inAsk"].forEach((id) => $(id).addEventListener("input", () => {
+    $("askLabel").textContent = `Ask ${(Number($("inAsk").value) || 0).toFixed(2)}`;
+    $("bidLabel").textContent = `Bid ${(Number($("inBid").value) || 0).toFixed(2)}`;
+  }));
+  const syncMt5Btn = $("syncMt5Btn");
+  if (syncMt5Btn) syncMt5Btn.addEventListener("click", () => {
+    $("inBid").value = "46791.91";
+    $("inAsk").value = "46798.31";
+    $("askLabel").textContent = "Ask 46798.31";
+    $("bidLabel").textContent = "Bid 46791.91";
+  });
 
   $("themeBtn").addEventListener("click", () => {
     const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
@@ -933,7 +811,7 @@
   $("refreshBtn").addEventListener("click", () => switchTab("chart"));
   $("connBtn").addEventListener("click", () => { $("connBanner").style.display = "flex"; });
   $("connClose").addEventListener("click", () => { $("connBanner").style.display = "none"; });
-  $("clrHistBtn").addEventListener("click", () => { historyItems = []; renderHistory(); });
+  $("clrHistBtn").addEventListener("click", () => { historyItems = []; saveHistory(); renderHistory(); });
   $("dlHistBtn").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify(historyItems, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -944,25 +822,69 @@
 
   const resetBtn = $("resetZoomBtn");
   if (resetBtn) resetBtn.addEventListener("click", () => {
-    if (lwcChart && lwcChart.timeScale) lwcChart.timeScale().fitContent(); else renderChartAndHasil();
+    renderTradingViewEmbed();
   });
   
-  window.addEventListener("resize", () => {
-    const host = $("tvChartContainer");
-    if (lwcChart && host) lwcChart.applyOptions({ width: Math.max(260, host.clientWidth || 440), height: Math.max(320, host.clientHeight || 420) });
-  });
-  if (typeof ResizeObserver !== "undefined") {
-    const ro = new ResizeObserver(() => {
-      const host = $("tvChartContainer");
-      if (!host || host.clientWidth <= 0 || host.clientHeight <= 0) return;
-      if (!lwcChart && lastBars) {
-        applyBarsToChart(lastBars);
-      } else if (lwcChart) {
-        lwcChart.applyOptions({ width: host.clientWidth, height: host.clientHeight });
-      }
-    });
-    if ($("chartShell")) ro.observe($("chartShell"));
+  function buildMt5CopyText() {
+    const bid = Number($("inBid")?.value) || 46791.91;
+    const ask = Number($("inAsk")?.value) || 46798.31;
+    const spread = (ask - bid).toFixed(2);
+    const side = $("sigSide")?.textContent?.trim() || "SELL";
+    const modeTxt = turboOn ? "TURBO" : "STANDAR";
+    const ema20 = $("ema20Val")?.textContent?.trim() || "-";
+    const ema50 = $("ema50Val")?.textContent?.trim() || "-";
+    const rsi14 = $("rsi14Val")?.textContent?.trim() || "-";
+    const atr14 = $("atr14Val")?.textContent?.trim() || "-";
+    const entry = sym === "BTCUSD" ? "46948.43" : "3550.20";
+    const sl = sym === "BTCUSD" ? "47040.00" : "3555.00";
+    const tp1 = sym === "BTCUSD" ? "46850.00" : "3545.00";
+    const tp2 = sym === "BTCUSD" ? "46750.00" : "3538.00";
+    return [
+      `[CENTGUARD] ${sym} (${tf} · ${modeTxt})`,
+      `Arah: ${side} | Skor: 75% (B - Cukup)`,
+      `Ref Quote MT5: Bid ${bid.toFixed(2)} / Ask ${ask.toFixed(2)} (Spread ${spread})`,
+      `Entry: ${entry} | SL: ${sl}`,
+      `TP1: ${tp1} | TP2: ${tp2}`,
+      `Indikator (proxy): EMA20 ${ema20} | EMA50 ${ema50} | RSI14 ${rsi14} | ATR14 ${atr14}`,
+      `Catatan: Cek harga aktual MT5 sebelum eksekusi.`
+    ].join("\n");
   }
+  function updateMt5CopyBox() {
+    const box = $("mt5CopyBox");
+    if (box) box.textContent = buildMt5CopyText();
+  }
+  const copyBtn = $("copyBtn");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", async () => {
+      updateMt5CopyBox();
+      const text = buildMt5CopyText();
+      let copied = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        }
+      } catch (_) {}
+      if (!copied) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { copied = document.execCommand("copy"); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+      copyBtn.textContent = copied ? "✓" : "!";
+      setTimeout(() => { copyBtn.textContent = "⧉"; }, 1200);
+    });
+  }
+  const prevRender = renderChartAndHasil;
+  renderChartAndHasil = async function () {
+    await prevRender();
+    updateMt5CopyBox();
+  };
+  updateMt5CopyBox();
   mountChartShell("chart");
   renderChartAndHasil();
   renderRisk();
