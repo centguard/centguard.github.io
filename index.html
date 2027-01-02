@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0d11" />
 <link rel="icon" type="image/png" sizes="32x32" href="./hashteak-01.png?v=3" />
 <link rel="apple-touch-icon" sizes="512x512" href="./hashteak-01.png?v=3" />
-<title>Analisa Chart v3.35 — CentGuard MT5 No.4</title>
+<title>Analisa Chart v3.35 — CentGuard MT5 Data</title>
 <script src="https://code.highcharts.com/stock/highstock.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
@@ -399,7 +399,7 @@
           plotBands.push({
             from: Math.min(state.order, state.sl),
             to: Math.max(state.order, state.sl),
-            color: isLight ? "rgba(220,38,38,0.10)" : "rgba(239,68,68,0.14)",
+            color: isLight ? "rgba(220,38,38,0.05)" : "rgba(239,68,68,0.06)",
             label: { text: "ZONA RISIKO (SL)", align: "right", x: -10, style: { color: isLight ? "#991b1b" : "#fca5a5", fontSize: "9px", fontFamily: "ui-monospace,monospace" } }
           });
         }
@@ -407,7 +407,7 @@
           plotBands.push({
             from: Math.min(state.order, state.tp1),
             to: Math.max(state.order, state.tp1),
-            color: isLight ? "rgba(22,163,74,0.10)" : "rgba(34,197,94,0.14)",
+            color: isLight ? "rgba(22,163,74,0.05)" : "rgba(34,197,94,0.06)",
             label: { text: "ZONA TARGET (TP1)", align: "right", x: -10, style: { color: isLight ? "#166534" : "#86efac", fontSize: "9px", fontFamily: "ui-monospace,monospace" } }
           });
         }
@@ -460,8 +460,11 @@
           type: "candlestick",
           name: "Candle",
           data: ohlc,
-          color: isLight ? "#e2e8f0" : "#18181b",
-          lineColor: "#a1a1aa",
+          pointPadding: 0.08,
+          groupPadding: 0.06,
+          color: isLight ? "#cbd5e1" : "#18181b",
+          lineColor: isLight ? "#334155" : "#d4d4d8",
+          lineWidth: 1.2,
           upColor: isLight ? "#0f172a" : "#f4f4f5",
           upLineColor: isLight ? "#0f172a" : "#f4f4f5"
         },
@@ -474,17 +477,52 @@
   function buildFallback(symbol, interval) {
     const step = TF_SEC[interval] || 300;
     const now = Math.floor(Date.now() / 1000);
-    const base = symbol === "BTCUSD" ? 47170 : 3551.2;
-    const amp = symbol === "BTCUSD" ? 140 : 3.2;
-    let p = base;
-    return Array.from({ length: 120 }, (_, i) => {
+    const bidIn = Number($("mt5RefInput")?.value);
+    const askIn = Number($("mt5AskInput")?.value);
+    const anchor = (Number.isFinite(bidIn) && bidIn > 0)
+      ? bidIn
+      : ((Number.isFinite(askIn) && askIn > 0) ? askIn : (symbol === "BTCUSD" ? 47170 : 3551.2));
+
+    const tfScale = interval === "M5" ? 1 : interval === "M15" ? 1.6 : interval === "H1" ? 2.4 : 3.5;
+    const amp = (symbol === "BTCUSD" ? 190 : 4.2) * tfScale;
+
+    // Seeded pseudo-random so switching views/themes keeps consistent MT5-like shape
+    let seed = (symbol === "BTCUSD" ? 47170 : 3551) + (TF_SEC[interval] || 300);
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+
+    // Build reverse-walked OHLC ending right at MT5 anchor so latest bar matches quote
+    const bars = new Array(120);
+    let curClose = anchor;
+    let regime = -1; // -1 = impulse drop, +1 = rebound/chop
+    let regimeLeft = 18;
+
+    for (let i = 119; i >= 0; i--) {
+      if (regimeLeft <= 0) {
+        regime = (i > 55 && rnd() < 0.65) ? -1 : (rnd() < 0.55 ? 1 : -1);
+        regimeLeft = 8 + Math.floor(rnd() * 18);
+      }
+      regimeLeft--;
+
       const time = now - (119 - i) * step;
-      const open = p;
-      const close = Math.max(1, open + Math.sin(i / 5) * amp * 0.25 + (Math.random() - 0.52) * amp * 0.65);
-      const wick = Math.abs(Math.random()) * amp * 0.35 + 0.35;
-      p = close;
-      return { time, open, high: Math.max(open, close) + wick, low: Math.min(open, close) - wick, close };
-    });
+      const isSpike = rnd() < 0.14;
+      const bodyMag = amp * (isSpike ? (0.9 + rnd() * 1.4) : (0.18 + rnd() * 0.55));
+      const dir = regime === -1 ? (rnd() < 0.72 ? -1 : 1) : (rnd() < 0.62 ? 1 : -1);
+      const prevClose = Number((curClose - dir * bodyMag).toFixed(2));
+
+      const open = prevClose;
+      const close = Number(curClose.toFixed(2));
+      const wickUp = amp * (isSpike ? (0.6 + rnd() * 1.1) : (0.1 + rnd() * 0.45));
+      const wickDn = amp * (isSpike ? (0.7 + rnd() * 1.3) : (0.12 + rnd() * 0.5));
+      const high = Number((Math.max(open, close) + wickUp).toFixed(2));
+      const low = Number((Math.max(1, Math.min(open, close) - wickDn)).toFixed(2));
+
+      bars[i] = { time, open, high, low, close };
+      curClose = prevClose;
+    }
+    return bars;
   }
 
   async function fetchBars(symbol, interval) {
