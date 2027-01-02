@@ -313,7 +313,8 @@
     source: "Simulasi Lokal",
     viewCount: 68,
     offset: 0,
-    candleStyle: "BAR"
+    candleStyle: "BAR",
+    yScale: 1.0
   };
 
   try {
@@ -325,7 +326,7 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         sym: state.sym, tf: state.tf, bid: state.bid, ask: state.ask,
-        modal: state.modal, riskPct: state.riskPct, sideMode: state.sideMode, stepMode: state.stepMode, pendMode: state.pendMode, pendMult: state.pendMult, candleStyle: state.candleStyle
+        modal: state.modal, riskPct: state.riskPct, sideMode: state.sideMode, stepMode: state.stepMode, pendMode: state.pendMode, pendMult: state.pendMult, candleStyle: state.candleStyle, yScale: state.yScale
       }));
     } catch (_) {}
   }
@@ -501,8 +502,11 @@
       if (b[3] < minP) minP = b[3];
       if (b[2] > maxP) maxP = b[2];
     }
-    const pad = (maxP - minP) * 0.08 || 1;
-    minP -= pad; maxP += pad;
+    const midP = (maxP + minP) * 0.5;
+    const halfSpan = Math.max(1e-6, ((maxP - minP) * 0.5) / Math.max(0.25, Math.min(4, state.yScale || 1)));
+    const pad = halfSpan * 0.16;
+    minP = midP - halfSpan - pad;
+    maxP = midP + halfSpan + pad;
 
     const yOf = (p) => plotH - ((p - minP) / (maxP - minP)) * (plotH - 16) - 8;
 
@@ -605,21 +609,40 @@
     ctx.fillText(`WIB ${lastT}`, plotW - 58, plotH + 14);
   }
 
-  // Touch pan & pinch zoom
+  // Touch/pointer pan, right-axis vertical scale drag & pinch zoom
   const canvas = $("mt5Canvas");
-  let dragStartX = 0, dragStartOffset = 0, pinchStartDist = 0, pinchStartCount = 68;
+  let dragStartX = 0, dragStartY = 0, dragStartOffset = 0, dragStartScale = 1;
+  let dragMode = "NONE"; // "PAN" | "YSCALE"
+  let pinchStartDist = 0, pinchStartCount = 68;
   let isDragging = false, activePointerId = null;
+
+  function isOnRightAxis(clientX) {
+    const rect = canvas.getBoundingClientRect();
+    const rightW = 78;
+    return (clientX - rect.left) >= (rect.width - rightW);
+  }
+
   canvas.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "touch" && activePointerId !== null) return;
     isDragging = true;
     activePointerId = e.pointerId;
     dragStartX = e.clientX;
+    dragStartY = e.clientY;
     dragStartOffset = state.offset;
+    dragStartScale = state.yScale || 1;
+    dragMode = isOnRightAxis(e.clientX) ? "YSCALE" : "PAN";
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   });
   canvas.addEventListener("pointermove", (e) => {
     if (!isDragging || e.pointerId !== activePointerId) return;
     if (e.pointerType === "mouse" && !(e.buttons & 1)) return;
+    if (dragMode === "YSCALE") {
+      const dy = e.clientY - dragStartY;
+      // Drag down/up on right price axis to compress/expand vertical scale
+      state.yScale = Math.max(0.25, Math.min(4, +(dragStartScale * (1 + dy * 0.006)).toFixed(3)));
+      draw();
+      return;
+    }
     const dx = e.clientX - dragStartX;
     const step = (canvas.clientWidth || 400) / Math.max(20, state.viewCount);
     const effCount = Math.max(20, Math.min(state.bars.length, state.viewCount));
@@ -632,16 +655,23 @@
     if (e.pointerId === activePointerId) {
       isDragging = false;
       activePointerId = null;
+      dragMode = "NONE";
+      saveState();
       try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
     }
   };
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
-  let touchStartX = 0, touchStartOffset = 0;
+
+  let touchStartX = 0, touchStartY = 0, touchStartOffset = 0, touchStartScale = 1, touchMode = "PAN";
   canvas.addEventListener("touchstart", (e) => {
     if (e.touches.length === 1) {
-      touchStartX = e.touches[0].clientX;
+      const t = e.touches[0];
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
       touchStartOffset = state.offset;
+      touchStartScale = state.yScale || 1;
+      touchMode = isOnRightAxis(t.clientX) ? "YSCALE" : "PAN";
     } else if (e.touches.length === 2) {
       pinchStartDist = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
@@ -652,7 +682,14 @@
   }, { passive: true });
   canvas.addEventListener("touchmove", (e) => {
     if (e.touches.length === 1) {
-      const dx = e.touches[0].clientX - touchStartX;
+      const t = e.touches[0];
+      if (touchMode === "YSCALE") {
+        const dy = t.clientY - touchStartY;
+        state.yScale = Math.max(0.25, Math.min(4, +(touchStartScale * (1 + dy * 0.006)).toFixed(3)));
+        draw();
+        return;
+      }
+      const dx = t.clientX - touchStartX;
       const step = (canvas.clientWidth || 400) / Math.max(20, state.viewCount);
       const effCount = Math.max(20, Math.min(state.bars.length, state.viewCount));
       const maxOff = Math.max(0, state.bars.length - effCount);
@@ -720,7 +757,7 @@
     });
   }
   $("syncBtn").addEventListener("click", loadBars);
-  $("resetBtn").addEventListener("click", () => { state.offset = 0; state.viewCount = 68; draw(); });
+  $("resetBtn").addEventListener("click", () => { state.offset = 0; state.viewCount = 68; state.yScale = 1.0; saveState(); draw(); });
 
   $("copyBtn").addEventListener("click", async () => {
     const txt = $("copyLine").textContent;
