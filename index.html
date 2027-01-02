@@ -158,7 +158,7 @@
     overflow-x:auto; white-space:nowrap;
   }
   .ohlc-bar strong { color:var(--text); }
-  .chart-shell { position:relative; border:1px solid var(--border); border-radius:12px; overflow:hidden; background:#0b0e14; height:410px; touch-action:none; -webkit-user-select:none; user-select:none; }
+  .chart-shell { position:relative; border:1px solid var(--border); border-radius:12px; overflow:hidden; background:#0b0e14; height:460px; min-height:360px; touch-action:pan-y pinch-zoom; -webkit-user-select:none; user-select:none; }
   #hcPlot { width:100%; height:100%; touch-action:none; }
   .ind-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .ind-cell { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:8px 11px; display:flex; justify-content:space-between; align-items:center; font-family:ui-monospace,monospace; font-size:0.78rem; }
@@ -361,7 +361,7 @@
     <div class="score-row">
       <div>
         <div style="font-size:0.8rem; font-weight:800;">B - Cukup <span style="font-weight:400; color:var(--muted); font-size:0.72rem;">· Skor setup, bukan peluang profit</span></div>
-        <div style="font-family:ui-monospace,monospace; font-size:0.74rem; margin-top:2px;">Maks 3 menit · <span class="ask" id="askLabel">Ask 46949.43</span> / <span class="bid" id="bidLabel">Bid 46948.43</span></div>
+        <div style="font-family:ui-monospace,monospace; font-size:0.74rem; margin-top:2px;">Maks 3 menit · <span class="ask" id="askLabel">Ask 46798.31</span> / <span class="bid" id="bidLabel">Bid 46791.91</span></div>
       </div>
       <div class="score-num">75%</div>
     </div>
@@ -417,10 +417,13 @@
         <div class="field"><label>Risiko (%)</label><input type="number" id="inRiskPct" value="50" min="1" max="100" /></div>
       </div>
 
-      <div style="font-size:0.84rem; font-weight:800; margin-top:12px;">Harga Real-Time (Opsional)</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px;">
+        <span style="font-size:0.84rem; font-weight:800;">Harga Real-Time (Opsional)</span>
+        <button type="button" class="pill-btn" id="syncMt5Btn">Pakai 46791.91 / 46798.31</button>
+      </div>
       <div class="grid-2" style="margin-top:6px;">
-        <div class="field"><label>Ask</label><input type="number" id="inAsk" step="0.01" value="95420.00" /></div>
-        <div class="field"><label>Bid</label><input type="number" id="inBid" step="0.01" value="95400.00" /></div>
+        <div class="field"><label>Ask</label><input type="number" id="inAsk" step="0.01" value="46798.31" /></div>
+        <div class="field"><label>Bid</label><input type="number" id="inBid" step="0.01" value="46791.91" /></div>
       </div>
 
       <div style="font-size:0.84rem; font-weight:800; margin-top:12px;">Jadwal Berita Besar (Opsional)</div>
@@ -513,7 +516,8 @@
     let seed = symbol === "BTCUSD" ? 48800 : 3590;
     const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
     let p = symbol === "BTCUSD" ? 49150 : 3588;
-    const target = symbol === "BTCUSD" ? 46864.71 : 3551.20;
+    const bidIn = Number(document.getElementById("inBid")?.value);
+    const target = symbol === "BTCUSD" ? (Number.isFinite(bidIn) && bidIn > 1000 ? bidIn : 46791.91) : 3551.20;
     const bars = [];
     for (let i = 0; i < 120; i++) {
       const t = now - (119 - i) * step;
@@ -845,6 +849,21 @@
     b.classList.add("active");
   }));
   ["inModal", "inRiskPct"].forEach((id) => $(id).addEventListener("input", renderRisk));
+  ["inBid", "inAsk"].forEach((id) => $(id).addEventListener("input", () => {
+    $("askLabel").textContent = `Ask ${(Number($("inAsk").value) || 0).toFixed(2)}`;
+    $("bidLabel").textContent = `Bid ${(Number($("inBid").value) || 0).toFixed(2)}`;
+    if ($("paneHasil").classList.contains("show") || $("paneChart").classList.contains("show")) {
+      drawChartFromBars(genBars(sym, tf));
+    }
+  }));
+  const syncMt5Btn = $("syncMt5Btn");
+  if (syncMt5Btn) syncMt5Btn.addEventListener("click", () => {
+    $("inBid").value = "46791.91";
+    $("inAsk").value = "46798.31";
+    $("askLabel").textContent = "Ask 46798.31";
+    $("bidLabel").textContent = "Bid 46791.91";
+    drawChartFromBars(genBars(sym, tf));
+  });
 
   $("themeBtn").addEventListener("click", () => {
     const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
@@ -869,6 +888,17 @@
     if (hcInstance && hcInstance.xAxis && hcInstance.xAxis[0]) hcInstance.xAxis[0].setExtremes(null, null);
   });
   window.addEventListener("resize", () => { if (hcInstance) hcInstance.reflow(); });
+  const plotHost = $("hcPlot");
+  if (plotHost) {
+    let lastTap = 0;
+    plotHost.addEventListener("touchend", () => {
+      const now = Date.now();
+      if (now - lastTap < 280 && hcInstance && hcInstance.xAxis && hcInstance.xAxis[0]) {
+        hcInstance.xAxis[0].setExtremes(null, null);
+      }
+      lastTap = now;
+    }, { passive: true });
+  }
   mountChartShell("chart");
   renderChartAndHasil();
   renderRisk();
