@@ -343,7 +343,7 @@
 
     const isLight = document.documentElement.getAttribute("data-theme") === "light";
     const labels = lastRows.map((r) => new Date(r.time * 1000).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" }));
-    const ohlc = lastRows.map((r) => [r.open, r.close, r.low, r.high]);
+    const ohlc = lastRows.map((r) => [Number(r.open.toFixed(2)), Number(r.close.toFixed(2)), Number(r.low.toFixed(2)), Number(r.high.toFixed(2))]);
     const closes = lastRows.map((r) => r.close);
     const ema12 = calcEMAArray(closes, 12).map((v) => Number(v.toFixed(2)));
     const ema34 = calcEMAArray(closes, 34).map((v) => Number(v.toFixed(2)));
@@ -366,8 +366,42 @@
     ch.setOption({
       animation: false,
       backgroundColor: isLight ? "#f8fafc" : "#0b0d11",
-      tooltip: { trigger: "axis", axisPointer: { type: "cross" } },
-      grid: { left: 10, right: 86, top: 18, bottom: 38 },
+      tooltip: {
+        trigger: "axis",
+        confine: true,
+        backgroundColor: isLight ? "rgba(248,250,252,0.95)" : "rgba(18,21,28,0.94)",
+        borderColor: isLight ? "#cbd5e1" : "#2a303c",
+        textStyle: { color: isLight ? "#0f172a" : "#f4f4f5", fontSize: 10, fontFamily: "ui-monospace,monospace" },
+        axisPointer: {
+          type: "cross",
+          label: {
+            backgroundColor: isLight ? "#0f172a" : "#e4e4e7",
+            color: isLight ? "#f8fafc" : "#09090b",
+            fontSize: 10,
+            formatter: (params) => {
+              if (params.axisDimension === "y") return Number(params.value).toFixed(2);
+              return params.value;
+            }
+          }
+        },
+        formatter: (params) => {
+          if (!Array.isArray(params) || !params.length) return "";
+          const t = params[0].axisValue || "";
+          const cItem = params.find((p) => p.seriesType === "candlestick");
+          const lines = [`<b>${t}</b>`];
+          if (cItem && Array.isArray(cItem.data)) {
+            const [, o, c, l, h] = cItem.data;
+            lines.push(`O:${Number(o).toFixed(2)} H:${Number(h).toFixed(2)} L:${Number(l).toFixed(2)} C:${Number(c).toFixed(2)}`);
+          }
+          params.forEach((p) => {
+            if (p.seriesType === "line" && p.value !== undefined && p.value !== "") {
+              lines.push(`${p.seriesName}:${Number(p.value).toFixed(2)}`);
+            }
+          });
+          return lines.join("<br/>");
+        }
+      },
+      grid: { left: 8, right: 102, top: 18, bottom: 38 },
       xAxis: {
         type: "category", data: labels, boundaryGap: true,
         axisLine: { lineStyle: { color: isLight ? "#cbd5e1" : "#2a303c" } },
