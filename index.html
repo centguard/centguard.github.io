@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Analisa Chart Otomatis — Twelve Data + LWC</title>
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+  if (typeof LightweightCharts === "undefined") {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js";
+    document.head.appendChild(s);
+  }
+</script>
 <style>
   :root, [data-theme="dark"] {
     --bg:#0b0d11; --panel:#12151c; --panel-2:#191d26; --border:#2a303c;
@@ -752,19 +759,32 @@
     if (hud) hud.innerHTML = `<span>${sym} · ${tf}</span><span>${lastSourceLabel}</span><span>EMA 20/50</span>`;
 
     if (!ensureLightweightChart()) {
-      $("tvChartContainer").innerHTML = `<div style="padding:14px; color:var(--muted); font-size:0.8rem;">Lightweight Charts gagal dimuat.</div>`;
+      $("tvChartContainer").innerHTML = `<div style="padding:14px; color:var(--muted); font-size:0.8rem;">Memuat Lightweight Charts (CDN fallback)...</div>`;
+      setTimeout(() => {
+        if (ensureLightweightChart() && lastBars) applyBarsToChart(lastBars);
+        else if (!lwcChart) $("tvChartContainer").innerHTML = `<div style="padding:14px; color:var(--muted); font-size:0.8rem;">Lightweight Charts gagal dimuat dari CDN. Cek koneksi/ad-blocker.</div>`;
+      }, 650);
       return;
     }
 
-    const formattedCandles = bars.map((d) => ({
-      time: Math.floor(d[0] / 1000),
-      open: d[1],
-      high: d[2],
-      low: d[3],
-      close: d[4]
-    }));
-    const formattedEma20 = bars.map((d, i) => ({ time: Math.floor(d[0] / 1000), value: +e20s[i].toFixed(2) }));
-    const formattedEma50 = bars.map((d, i) => ({ time: Math.floor(d[0] / 1000), value: +e50s[i].toFixed(2) }));
+    const dedupMap = new Map();
+    bars.forEach((d, i) => {
+      const t = Math.floor(Number(d[0]) / 1000);
+      if (!Number.isFinite(t)) return;
+      dedupMap.set(t, {
+        time: t,
+        open: Number(d[1]),
+        high: Number(d[2]),
+        low: Number(d[3]),
+        close: Number(d[4]),
+        e20: Number.isFinite(e20s[i]) ? +e20s[i].toFixed(2) : undefined,
+        e50: Number.isFinite(e50s[i]) ? +e50s[i].toFixed(2) : undefined
+      });
+    });
+    const uniqueRows = Array.from(dedupMap.values()).sort((a, b) => a.time - b.time);
+    const formattedCandles = uniqueRows.map(({ time, open, high, low, close }) => ({ time, open, high, low, close }));
+    const formattedEma20 = uniqueRows.filter((r) => r.e20 !== undefined).map(({ time, e20 }) => ({ time, value: e20 }));
+    const formattedEma50 = uniqueRows.filter((r) => r.e50 !== undefined).map(({ time, e50 }) => ({ time, value: e50 }));
 
     candleSeries.setData(formattedCandles);
     ema20Series.setData(formattedEma20);
@@ -883,6 +903,15 @@
     const host = $("tvChartContainer");
     if (lwcChart && host) lwcChart.applyOptions({ width: Math.max(260, host.clientWidth || 440), height: Math.max(320, host.clientHeight || 420) });
   });
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(() => {
+      const host = $("tvChartContainer");
+      if (lwcChart && host && host.clientWidth > 0 && host.clientHeight > 0) {
+        lwcChart.applyOptions({ width: host.clientWidth, height: host.clientHeight });
+      }
+    });
+    if ($("chartShell")) ro.observe($("chartShell"));
+  }
   mountChartShell("chart");
   renderChartAndHasil();
   renderRisk();
