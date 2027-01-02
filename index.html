@@ -228,6 +228,7 @@
     <div class="chart-head">
       <div class="meta" id="chartMeta">BTCUSD · M5 · Proxy/Fallback</div>
       <div class="actions">
+        <button type="button" class="btn" id="styleBtn">BAR</button>
         <button type="button" class="btn" id="syncBtn">↻ Feed</button>
         <button type="button" class="btn" id="resetBtn">Reset</button>
       </div>
@@ -311,7 +312,8 @@
     bars: [],
     source: "Simulasi Lokal",
     viewCount: 68,
-    offset: 0
+    offset: 0,
+    candleStyle: "BAR"
   };
 
   try {
@@ -323,7 +325,7 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         sym: state.sym, tf: state.tf, bid: state.bid, ask: state.ask,
-        modal: state.modal, riskPct: state.riskPct, sideMode: state.sideMode, stepMode: state.stepMode, pendMode: state.pendMode, pendMult: state.pendMult
+        modal: state.modal, riskPct: state.riskPct, sideMode: state.sideMode, stepMode: state.stepMode, pendMode: state.pendMode, pendMult: state.pendMult, candleStyle: state.candleStyle
       }));
     } catch (_) {}
   }
@@ -520,19 +522,29 @@
     }
     ctx.setLineDash([]);
 
-    // Candles
+    // MT5 OHLC Bar (default) or Candlestick
     const stepX = plotW / slice.length;
     const bodyW = Math.max(2, stepX * 0.62);
+    const tickW = Math.max(2, Math.min(6, stepX * 0.36));
     slice.forEach((b, i) => {
       const x = i * stepX + stepX * 0.5;
       const yo = yOf(b[1]), yh = yOf(b[2]), yl = yOf(b[3]), yc = yOf(b[4]);
       const up = b[4] >= b[1];
       ctx.strokeStyle = up ? "#e4e4e7" : "#9ca3af";
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x, yh); ctx.lineTo(x, yl); ctx.stroke();
-      ctx.fillStyle = up ? "#f4f4f5" : "#272b35";
-      ctx.fillRect(x - bodyW / 2, Math.min(yo, yc), bodyW, Math.max(1.5, Math.abs(yc - yo)));
-      ctx.strokeRect(x - bodyW / 2, Math.min(yo, yc), bodyW, Math.max(1.5, Math.abs(yc - yo)));
+      if (state.candleStyle === "CANDLE") {
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, yh); ctx.lineTo(x, yl); ctx.stroke();
+        ctx.fillStyle = up ? "#f4f4f5" : "#272b35";
+        ctx.fillRect(x - bodyW / 2, Math.min(yo, yc), bodyW, Math.max(1.5, Math.abs(yc - yo)));
+        ctx.strokeRect(x - bodyW / 2, Math.min(yo, yc), bodyW, Math.max(1.5, Math.abs(yc - yo)));
+      } else {
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(x, yh); ctx.lineTo(x, yl);
+        ctx.moveTo(x - tickW, yo); ctx.lineTo(x, yo);
+        ctx.moveTo(x, yc); ctx.lineTo(x + tickW, yc);
+        ctx.stroke();
+      }
     });
 
     // EMA 20 & EMA 50
@@ -594,18 +606,34 @@
   // Touch pan & pinch zoom
   const canvas = $("mt5Canvas");
   let dragStartX = 0, dragStartOffset = 0, pinchStartDist = 0, pinchStartCount = 68;
+  let isDragging = false, activePointerId = null;
   canvas.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch" && activePointerId !== null) return;
+    isDragging = true;
+    activePointerId = e.pointerId;
     dragStartX = e.clientX;
     dragStartOffset = state.offset;
-    canvas.setPointerCapture(e.pointerId);
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   });
   canvas.addEventListener("pointermove", (e) => {
-    if (!(e.buttons & 1) && e.pointerType === "mouse") return;
+    if (!isDragging || e.pointerId !== activePointerId) return;
+    if (e.pointerType === "mouse" && !(e.buttons & 1)) return;
     const dx = e.clientX - dragStartX;
     const step = (canvas.clientWidth || 400) / Math.max(20, state.viewCount);
-    state.offset = Math.max(0, Math.min(Math.max(0, state.bars.length - state.viewCount), dragStartOffset + Math.round(dx / step)));
+    const effCount = Math.max(20, Math.min(state.bars.length, state.viewCount));
+    const maxOff = Math.max(0, state.bars.length - effCount);
+    state.offset = Math.max(0, Math.min(maxOff, dragStartOffset + Math.round(dx / step)));
     draw();
   });
+  const endDrag = (e) => {
+    if (e.pointerId === activePointerId) {
+      isDragging = false;
+      activePointerId = null;
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+    }
+  };
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
   canvas.addEventListener("touchstart", (e) => {
     if (e.touches.length === 2) {
       pinchStartDist = Math.hypot(
@@ -667,6 +695,16 @@
   bindInput("inPendMode", () => { state.pendMode = $("inPendMode").value; });
   bindInput("inPendMult", () => { state.pendMult = Math.max(0.1, Number($("inPendMult").value) || 0.6); });
 
+  const styleBtn = $("styleBtn");
+  if (styleBtn) {
+    styleBtn.textContent = state.candleStyle === "CANDLE" ? "CNDL" : "BAR";
+    styleBtn.addEventListener("click", () => {
+      state.candleStyle = state.candleStyle === "CANDLE" ? "BAR" : "CANDLE";
+      styleBtn.textContent = state.candleStyle === "CANDLE" ? "CNDL" : "BAR";
+      saveState();
+      draw();
+    });
+  }
   $("syncBtn").addEventListener("click", loadBars);
   $("resetBtn").addEventListener("click", () => { state.offset = 0; state.viewCount = 68; draw(); });
 
@@ -684,6 +722,14 @@
     setTimeout(() => { $("copyBtn").textContent = "Salin"; }, 1100);
   });
 
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    const effCount = Math.max(20, Math.min(state.bars.length, state.viewCount));
+    const maxOff = Math.max(0, state.bars.length - effCount);
+    state.offset = Math.max(0, Math.min(maxOff, state.offset + (delta > 0 ? -4 : 4)));
+    draw();
+  }, { passive: false });
   window.addEventListener("resize", draw);
   updateClock();
   setInterval(updateClock, 15000);
