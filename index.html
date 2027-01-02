@@ -256,18 +256,7 @@
   <header class="mt5-topbar">
     <div class="group">
       <button type="button" class="mt5-icon-btn" id="menuBtn" title="Menu">☰</button>
-      <button type="button" class="mt5-icon-btn active" id="xhairBtn" title="Crosshair">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
-          <path d="M12 3v5M12 16v5M3 12h5M16 12h5"/><circle cx="12" cy="12" r="2.2"/>
-        </svg>
-      </button>
-      <button type="button" class="mt5-icon-btn active" id="emaBtn" title="Indicators">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 16l5-6 4 3 7-7"/><path d="M16 6h4v4"/>
-        </svg>
-      </button>
       <button type="button" class="mt5-icon-btn" id="tfCycleBtn" title="Timeframe">M5</button>
-      <button type="button" class="mt5-icon-btn" id="styleCycleBtn" title="Chart Type">◫</button>
     </div>
     <div class="group" style="gap:8px;">
       <button type="button" class="mt5-icon-btn" id="feedBtn" title="Refresh">↻</button>
@@ -455,7 +444,7 @@
     pendMode: "OFF",
     pendMult: 0.6,
     candleStyle: "BAR",
-    xhairOn: true,
+    xhairOn: false,
     emaOn: true,
     viewCount: 64,
     offset: 0,
@@ -799,9 +788,6 @@
     $("inBid").value = state.bid; $("inAsk").value = state.ask; $("inModal").value = state.modal;
     $("inRisk").value = state.riskPct; $("inSide").value = state.sideMode; $("inPend").value = state.pendMode;
     $("tfCycleBtn").textContent = state.tf;
-    $("styleCycleBtn").textContent = state.candleStyle === "CANDLE" ? "▮" : "◫";
-    $("xhairBtn").classList.toggle("active", state.xhairOn);
-    $("emaBtn").classList.toggle("active", state.emaOn);
   }
   syncInputs();
 
@@ -817,9 +803,6 @@
     state.tf = TFS[(TFS.indexOf(state.tf) + 1) % TFS.length];
     state.offset = 0; syncInputs(); saveState(); loadBars();
   });
-  $("styleCycleBtn").addEventListener("click", () => { state.candleStyle = state.candleStyle === "CANDLE" ? "BAR" : "CANDLE"; syncInputs(); saveState(); draw(); });
-  $("xhairBtn").addEventListener("click", () => { state.xhairOn = !state.xhairOn; syncInputs(); saveState(); draw(); });
-  $("emaBtn").addEventListener("click", () => { state.emaOn = !state.emaOn; syncInputs(); saveState(); draw(); });
   $("feedBtn").addEventListener("click", loadBars); $("qSyncBtn").addEventListener("click", loadBars);
   $("fitBtn").addEventListener("click", () => { state.offset = 0; state.viewCount = 64; state.yScale = 1.0; saveState(); draw(); });
 
