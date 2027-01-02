@@ -3,14 +3,49 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Analisa Chart Otomatis — Twelve Data + LWC</title>
-<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<title>Analisa Chart Otomatis — Twelve Data + LWC (Fixed)</title>
 <script>
-  if (typeof LightweightCharts === "undefined") {
-    const s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js";
-    document.head.appendChild(s);
-  }
+  window.__lwcReady = false;
+  window.__lwcFailed = false;
+  window.__lwcListeners = [];
+  window.onLwcReady = function (fn) {
+    if (window.__lwcReady && typeof LightweightCharts !== "undefined") fn();
+    else window.__lwcListeners.push(fn);
+  };
+  (function loadLwc() {
+    const urls = [
+      "https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js",
+      "https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js",
+      "https://cdnjs.cloudflare.com/ajax/libs/lightweight-charts/4.2.0/lightweight-charts.standalone.production.js"
+    ];
+    let idx = 0;
+    function tryNext() {
+      if (typeof LightweightCharts !== "undefined") {
+        window.__lwcReady = true;
+        window.__lwcListeners.splice(0).forEach((fn) => fn());
+        return;
+      }
+      if (idx >= urls.length) {
+        window.__lwcFailed = true;
+        window.__lwcListeners.splice(0).forEach((fn) => fn());
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = urls[idx++];
+      s.async = true;
+      s.onload = () => {
+        if (typeof LightweightCharts !== "undefined") {
+          window.__lwcReady = true;
+          window.__lwcListeners.splice(0).forEach((fn) => fn());
+        } else {
+          tryNext();
+        }
+      };
+      s.onerror = tryNext;
+      document.head.appendChild(s);
+    }
+    tryNext();
+  })();
 </script>
 <style>
   :root, [data-theme="dark"] {
@@ -759,11 +794,24 @@
     if (hud) hud.innerHTML = `<span>${sym} · ${tf}</span><span>${lastSourceLabel}</span><span>EMA 20/50</span>`;
 
     if (!ensureLightweightChart()) {
-      $("tvChartContainer").innerHTML = `<div style="padding:14px; color:var(--muted); font-size:0.8rem;">Memuat Lightweight Charts (CDN fallback)...</div>`;
-      setTimeout(() => {
+      const host = $("tvChartContainer");
+      if (host) {
+        host.innerHTML = `
+          <div style="padding:16px; color:var(--muted); font-size:0.8rem; display:flex; flex-direction:column; gap:8px;">
+            <div>${window.__lwcFailed ? "Semua CDN Lightweight Charts gagal dimuat (cek koneksi/ad-blocker)." : "Memuat Lightweight Charts (unpkg → jsdelivr → cdnjs)..."}</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="pill-btn primary" id="retryLwcBtn">↻ Coba Muat Ulang</button>
+            </div>
+          </div>`;
+        const btn = document.getElementById("retryLwcBtn");
+        if (btn) btn.addEventListener("click", () => {
+          window.__lwcFailed = false;
+          renderChartAndHasil();
+        });
+      }
+      window.onLwcReady(() => {
         if (ensureLightweightChart() && lastBars) applyBarsToChart(lastBars);
-        else if (!lwcChart) $("tvChartContainer").innerHTML = `<div style="padding:14px; color:var(--muted); font-size:0.8rem;">Lightweight Charts gagal dimuat dari CDN. Cek koneksi/ad-blocker.</div>`;
-      }, 650);
+      });
       return;
     }
 
@@ -906,7 +954,10 @@
   if (typeof ResizeObserver !== "undefined") {
     const ro = new ResizeObserver(() => {
       const host = $("tvChartContainer");
-      if (lwcChart && host && host.clientWidth > 0 && host.clientHeight > 0) {
+      if (!host || host.clientWidth <= 0 || host.clientHeight <= 0) return;
+      if (!lwcChart && lastBars) {
+        applyBarsToChart(lastBars);
+      } else if (lwcChart) {
         lwcChart.applyOptions({ width: host.clientWidth, height: host.clientHeight });
       }
     });
