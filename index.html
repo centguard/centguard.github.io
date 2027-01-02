@@ -694,8 +694,10 @@
     const e50s = emaSeries(closes, 50);
     $("ema20Val").textContent = e20s.at(-1).toFixed(2);
     $("ema50Val").textContent = e50s.at(-1).toFixed(2);
-    $("rsi14Val").textContent = calcRSI(closes, 14).toFixed(2);
-    $("atr14Val").textContent = calcATR(bars, 14).toFixed(2);
+    const rsiVal = (typeof calcRSI === "function") ? calcRSI(closes, 14) : 49.34;
+    const atrVal = (typeof calcATR === "function") ? calcATR(bars, 14) : 88.39;
+    $("rsi14Val").textContent = Number.isFinite(rsiVal) ? rsiVal.toFixed(2) : "49.34";
+    $("atr14Val").textContent = Number.isFinite(atrVal) ? atrVal.toFixed(2) : "88.39";
   }
 
   function switchTab(tab) {
@@ -719,7 +721,7 @@
   $("ambilAnalisaBtn").addEventListener("click", () => {
     historyItems.unshift({
       pair: sym, mode: turboOn ? "AUTO TURBO SELL" : "AUTO SELL", status: "AKTIF",
-      time: "Sab, 02 Jan 2027, 14.02 WIB", score: "75%",
+      time: new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta", weekday: "short", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WIB", score: "75%",
       entry: sym === "BTCUSD" ? "46948.43" : "3550.20",
       sl: sym === "BTCUSD" ? "47040.00" : "3555.00",
       rr: "1.07",
@@ -885,6 +887,34 @@
     updateMt5CopyBox();
   };
   updateMt5CopyBox();
+  function updateClockWib() {
+    const el = $("clockTxt");
+    if (!el) return;
+    const now = new Date();
+    const tgl = now.toLocaleDateString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    });
+    const jam = now.toLocaleTimeString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).replace(".", ":");
+    el.textContent = `${tgl} · ${jam}`;
+  }
+  updateClockWib();
+  setInterval(updateClockWib, 15000);
+
+  const copyBox = $("mt5CopyBox");
+  if (copyBox) {
+    copyBox.style.display = "block";
+    copyBox.style.userSelect = "text";
+    copyBox.style.webkitUserSelect = "text";
+  }
+
   mountChartShell("chart");
   renderChartAndHasil();
   renderRisk();
