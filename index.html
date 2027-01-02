@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Analisa Chart Otomatis</title>
-<script src="https://code.highcharts.com/stock/highstock.js"></script>
+<title>Analisa Chart Otomatis — TradingView Embed</title>
+<script src="https://s3.tradingview.com/tv.js"></script>
 <style>
   :root, [data-theme="dark"] {
     --bg:#0b0d11; --panel:#12151c; --panel-2:#191d26; --border:#2a303c;
@@ -158,7 +158,7 @@
     overflow-x:auto; white-space:nowrap;
   }
   .ohlc-bar strong { color:var(--text); }
-  .chart-shell { position:relative; border:1px solid var(--border); border-radius:12px; overflow:hidden; background:#0b0e14; height:460px; min-height:360px; touch-action:pan-y pinch-zoom; -webkit-user-select:none; user-select:none; }
+  .chart-shell { position:relative; border:1px solid var(--border); border-radius:12px; overflow:hidden; background:#0b0e14; height:410px; touch-action:none; -webkit-user-select:none; user-select:none; }
   #hcPlot { width:100%; height:100%; touch-action:none; }
   .ind-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .ind-cell { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:8px 11px; display:flex; justify-content:space-between; align-items:center; font-family:ui-monospace,monospace; font-size:0.78rem; }
@@ -280,8 +280,8 @@
     </div>
 
     <div class="dual-btns">
-      <button type="button" class="active" id="autoDataBtn">🗄 Data Otomatis</button>
-      <button type="button" id="uploadImgBtn">⬆ Upload Gambar</button>
+      <button type="button" class="active" id="tvEmbedBtn">📈 TradingView Embed</button>
+      <button type="button" id="autoDataBtn">🗄 Info Proxy / Fallback</button>
     </div>
 
     <div class="card">
@@ -361,7 +361,7 @@
     <div class="score-row">
       <div>
         <div style="font-size:0.8rem; font-weight:800;">B - Cukup <span style="font-weight:400; color:var(--muted); font-size:0.72rem;">· Skor setup, bukan peluang profit</span></div>
-        <div style="font-family:ui-monospace,monospace; font-size:0.74rem; margin-top:2px;">Maks 3 menit · <span class="ask" id="askLabel">Ask 46798.31</span> / <span class="bid" id="bidLabel">Bid 46791.91</span></div>
+        <div style="font-family:ui-monospace,monospace; font-size:0.74rem; margin-top:2px;">Maks 3 menit · <span class="ask" id="askLabel">Ask 46949.43</span> / <span class="bid" id="bidLabel">Bid 46948.43</span></div>
       </div>
       <div class="score-num">75%</div>
     </div>
@@ -381,8 +381,7 @@
     <div class="ohlc-bar" id="ohlcBar">OHLC: sentuh / geser candle untuk inspeksi</div>
     <div id="hasilChartSlot">
       <div class="chart-shell" id="chartShell">
-        <div id="hcPlot"></div>
-        <div class="tv-mark">TV</div>
+        <div id="tvChartContainer" style="width:100%; height:100%;"></div>
       </div>
     </div>
 
@@ -417,13 +416,10 @@
         <div class="field"><label>Risiko (%)</label><input type="number" id="inRiskPct" value="50" min="1" max="100" /></div>
       </div>
 
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px;">
-        <span style="font-size:0.84rem; font-weight:800;">Harga Real-Time (Opsional)</span>
-        <button type="button" class="pill-btn" id="syncMt5Btn">Pakai 46791.91 / 46798.31</button>
-      </div>
+      <div style="font-size:0.84rem; font-weight:800; margin-top:12px;">Harga Real-Time (Opsional)</div>
       <div class="grid-2" style="margin-top:6px;">
-        <div class="field"><label>Ask</label><input type="number" id="inAsk" step="0.01" value="46798.31" /></div>
-        <div class="field"><label>Bid</label><input type="number" id="inBid" step="0.01" value="46791.91" /></div>
+        <div class="field"><label>Ask</label><input type="number" id="inAsk" step="0.01" value="95420.00" /></div>
+        <div class="field"><label>Bid</label><input type="number" id="inBid" step="0.01" value="95400.00" /></div>
       </div>
 
       <div style="font-size:0.84rem; font-weight:800; margin-top:12px;">Jadwal Berita Besar (Opsional)</div>
@@ -516,8 +512,7 @@
     let seed = symbol === "BTCUSD" ? 48800 : 3590;
     const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
     let p = symbol === "BTCUSD" ? 49150 : 3588;
-    const bidIn = Number(document.getElementById("inBid")?.value);
-    const target = symbol === "BTCUSD" ? (Number.isFinite(bidIn) && bidIn > 1000 ? bidIn : 46791.91) : 3551.20;
+    const target = symbol === "BTCUSD" ? 46864.71 : 3551.20;
     const bars = [];
     for (let i = 0; i < 120; i++) {
       const t = now - (119 - i) * step;
@@ -609,7 +604,7 @@
   }
 
 
-  let hcInstance = null;
+  let tvWidgetInstance = null;
   let fetchSeq = 0;
 
   function mountChartShell(targetTab) {
@@ -618,175 +613,77 @@
     if (shell && dest && shell.parentElement !== dest) dest.appendChild(shell);
   }
 
-  function updateOhlcBar(pt, e20, e50) {
-    const bar = $("ohlcBar");
-    if (!bar || !pt) return;
-    const t = new Date(pt.x).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-    bar.innerHTML = `<strong>${t}</strong> · O <strong>${Number(pt.open).toFixed(2)}</strong> H <strong>${Number(pt.high).toFixed(2)}</strong> L <strong>${Number(pt.low).toFixed(2)}</strong> C <strong>${Number(pt.close).toFixed(2)}</strong> · E20 ${Number(e20).toFixed(2)} E50 ${Number(e50).toFixed(2)}`;
+  function mapTvSymbol(symbol) {
+    return symbol === "BTCUSD" ? "BINANCE:BTCUSDT" : "OANDA:XAUUSD";
   }
 
-  function calcRSI(closes, period = 14) {
-    if (closes.length <= period) return 50;
-    let gains = 0, losses = 0;
-    for (let i = closes.length - period; i < closes.length; i++) {
-      const diff = closes[i] - closes[i - 1];
-      if (diff >= 0) gains += diff; else losses -= diff;
-    }
-    if (losses === 0) return 100;
-    const rs = (gains / period) / (losses / period);
-    return 100 - (100 / (1 + rs));
+  function mapTvInterval(interval) {
+    if (interval === "M1") return "1";
+    if (interval === "M5") return "5";
+    if (interval === "M15") return "15";
+    if (interval === "M30") return "30";
+    if (interval === "H1") return "60";
+    if (interval === "H4") return "240";
+    return "5";
   }
 
-  function calcATR(ohlc, period = 14) {
-    if (ohlc.length < 2) return 0;
-    const trs = [];
-    for (let i = 1; i < ohlc.length; i++) {
-      const h = ohlc[i][2], l = ohlc[i][3], prevC = ohlc[i - 1][4];
-      trs.push(Math.max(h - l, Math.abs(h - prevC), Math.abs(l - prevC)));
-    }
-    const slice = trs.slice(-period);
-    return slice.reduce((a, b) => a + b, 0) / Math.max(1, slice.length);
-  }
-
-  let lastChartTheme = null;
-  let lastChartSym = null;
-  let lastChartTf = null;
-
-  function drawChartFromBars(ohlc) {
-    const closes = ohlc.map((d) => d[4]);
-    const e20s = emaSeries(closes, 20);
-    const e50s = emaSeries(closes, 50);
-    const rsi14 = calcRSI(closes, 14);
-    const atr14 = calcATR(ohlc, 14);
-    const isSell = e20s.at(-1) <= e50s.at(-1);
-    const side = isSell ? "SELL" : "BUY";
-
-    const sl = sym === "BTCUSD" ? 47040 : 3555;
-    const entry = sym === "BTCUSD" ? 46948.43 : 3550.2;
-    const tp1 = sym === "BTCUSD" ? 46850 : 3545;
-    const tp2 = sym === "BTCUSD" ? 46750 : 3538;
+  function renderTradingViewEmbed() {
+    const host = $("tvChartContainer");
+    if (!host) return;
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    const tvSymbol = mapTvSymbol(sym);
+    const interval = mapTvInterval(tf);
 
     const srcNoteStrong = document.querySelector("#paneHasil .warn-box strong");
-    if (srcNoteStrong) srcNoteStrong.textContent = lastSourceLabel;
+    if (srcNoteStrong) srcNoteStrong.textContent = `TradingView Embed (${tvSymbol})`;
     const barSrcEl = document.querySelector("#paneChart .section-head span");
-    if (barSrcEl) barSrcEl.textContent = `${ohlc.length} candle/TF`;
+    if (barSrcEl) barSrcEl.textContent = tvSymbol;
 
-    $("sigSide").textContent = side;
-    $("sigSide").className = "sig-side" + (isSell ? "" : " buy");
-    $("sigSub").textContent = `${side} NOW`;
-    $("sigMeta").textContent = `${sym} · Candle + Indikator · M15, M5`;
+    $("sigMeta").textContent = `${sym} · TradingView Widget · TF ${tf}`;
     $("askLabel").textContent = `Ask ${Number($("inAsk").value).toFixed(2)}`;
     $("bidLabel").textContent = `Bid ${Number($("inBid").value).toFixed(2)}`;
-    $("ema20Val").textContent = e20s.at(-1).toFixed(2);
-    $("ema50Val").textContent = e50s.at(-1).toFixed(2);
-    if ($("rsi14Val")) $("rsi14Val").textContent = rsi14.toFixed(2);
-    if ($("atr14Val")) $("atr14Val").textContent = atr14.toFixed(2);
-    if ($("legBar")) {
-      $("legBar").innerHTML = `
-        <span class="leg-item"><i class="leg-line" style="background:#e4e4e7;"></i>Entry ${entry.toFixed(2)}</span>
-        <span class="leg-item"><i class="leg-line" style="background:#71717a;"></i>SL ${sl.toFixed(2)}</span>
-        <span class="leg-item"><i class="leg-line" style="background:#a1a1aa;"></i>TP1-2</span>
-        <span class="leg-item"><i class="leg-line" style="background:#f4f4f5;"></i>EMA 20</span>
-        <span class="leg-item"><i class="leg-line" style="background:#52525b;"></i>EMA 50</span>
-      `;
+
+    const bar = $("ohlcBar");
+    if (bar) {
+      bar.innerHTML = `<strong>TV Embed</strong> · Simbol <strong>${tvSymbol}</strong> · Interval <strong>${tf}</strong> · Geser/cubit langsung di chart`;
     }
 
-    const lastBar = ohlc.at(-1);
-    if (lastBar) {
-      updateOhlcBar({ x: lastBar[0], open: lastBar[1], high: lastBar[2], low: lastBar[3], close: lastBar[4] }, e20s.at(-1), e50s.at(-1));
+    host.innerHTML = "";
+    if (typeof TradingView !== "undefined" && TradingView.widget) {
+      tvWidgetInstance = new TradingView.widget({
+        container_id: "tvChartContainer",
+        autosize: true,
+        symbol: tvSymbol,
+        interval,
+        timezone: "Asia/Jakarta",
+        theme: isLight ? "light" : "dark",
+        style: "1",
+        locale: "id",
+        enable_publishing: false,
+        allow_symbol_change: false,
+        hide_side_toolbar: true,
+        studies: ["EMA@tv-basicstudies"],
+        disabled_features: ["header_symbol_search", "header_compare"],
+        enabled_features: ["move_logo_to_main_pane"]
+      });
+    } else {
+      host.innerHTML = `<div style="padding:14px; color:var(--muted); font-size:0.8rem;">Widget TradingView gagal dimuat. Periksa koneksi ke s3.tradingview.com/tv.js.</div>`;
     }
-
-    const isLight = document.documentElement.getAttribute("data-theme") === "light";
-    const ema20Data = ohlc.map((d, i) => [d[0], +e20s[i].toFixed(2)]);
-    const ema50Data = ohlc.map((d, i) => [d[0], +e50s[i].toFixed(2)]);
-
-    if (hcInstance && lastChartTheme === isLight && lastChartSym === sym && lastChartTf === tf) {
-      hcInstance.series[0].setData(ohlc, false);
-      if (hcInstance.series[1]) hcInstance.series[1].setData(ema20Data, false);
-      if (hcInstance.series[2]) hcInstance.series[2].setData(ema50Data, false);
-      hcInstance.redraw();
-      return;
-    }
-
-    lastChartTheme = isLight;
-    lastChartSym = sym;
-    lastChartTf = tf;
-    if (hcInstance) { try { hcInstance.destroy(); } catch (_) {} hcInstance = null; }
-
-    hcInstance = Highcharts.stockChart("hcPlot", {
-      chart: {
-        backgroundColor: isLight ? "#f8fafc" : "#0b0d11",
-        animation: false,
-        zoomType: "x",
-        panning: { enabled: true, type: "x" },
-        zooming: { type: "x", pinchType: "x", mouseWheel: { enabled: true, type: "x" }, resetButton: { theme: { display: "none" } } }
-      },
-      credits: { enabled: false },
-      rangeSelector: { enabled: false },
-      navigator: { enabled: true, height: 24, margin: 2 },
-      scrollbar: { enabled: false },
-      tooltip: {
-        enabled: true,
-        shared: false,
-        backgroundColor: "#12151c",
-        borderColor: "#52525b",
-        style: { color: "#f4f4f5", fontSize: "10px", fontFamily: "ui-monospace,monospace" },
-        formatter() {
-          const p = this.point;
-          const idx = ohlc.findIndex((r) => r[0] === p.x);
-          updateOhlcBar(p, e20s[idx] ?? e20s.at(-1), e50s[idx] ?? e50s.at(-1));
-          return `<b>${sym} ${tf}</b><br/>O: ${Number(p.open).toFixed(2)}<br/>H: ${Number(p.high).toFixed(2)}<br/>L: ${Number(p.low).toFixed(2)}<br/>C: ${Number(p.close).toFixed(2)}`;
-        }
-      },
-      xAxis: {
-        crosshair: { color: "#71717a", dashStyle: "Dot" },
-        lineColor: isLight ? "#cbd5e1" : "#242c3d",
-        labels: { style: { color: "#9ca3af", fontSize: "10px" } }
-      },
-      yAxis: {
-        opposite: true,
-        crosshair: { color: "#71717a", dashStyle: "Dot" },
-        gridLineColor: isLight ? "#e2e8f0" : "#1a1f29",
-        labels: { style: { color: "#9ca3af", fontSize: "10px", fontFamily: "ui-monospace,monospace" } },
-        plotBands: [
-          { from: Math.min(entry, sl), to: Math.max(entry, sl), color: "rgba(212,212,216,0.08)" },
-          { from: Math.min(tp2, entry), to: Math.max(tp2, entry), color: "rgba(244,244,245,0.06)" }
-        ],
-        plotLines: [
-          { value: sl, color: "#ef4444", width: 1.5, dashStyle: "Dash", label: badgeLabel(`SL  ${sl.toFixed(2)}`, "#27272a", "#f4f4f5") },
-          { value: entry, color: "#3b82f6", width: 1.5, label: badgeLabel(`Entry ${entry.toFixed(2)}`, "#e4e4e7", "#09090b") },
-          { value: closes.at(-1), color: "#ef4444", width: 1.2, dashStyle: "Dot", label: badgeLabel(`${closes.at(-1).toFixed(2)}`, "#52525b", "#f4f4f5") },
-          { value: tp1, color: "#22c55e", width: 1.4, dashStyle: "Dash", label: badgeLabel(`TP1 ${tp1.toFixed(2)}`, "#d4d4d8", "#09090b") },
-          { value: tp2, color: "#15803d", width: 1.2, dashStyle: "Dash", label: badgeLabel(`TP2 ${tp2.toFixed(2)}`, "#a1a1aa", "#09090b") }
-        ]
-      },
-      plotOptions: {
-        series: {
-          point: {
-            events: {
-              mouseOver() {
-                const idx = ohlc.findIndex((r) => r[0] === this.x);
-                updateOhlcBar(this, e20s[idx] ?? e20s.at(-1), e50s[idx] ?? e50s.at(-1));
-              }
-            }
-          }
-        }
-      },
-      series: [
-        { type: "candlestick", name: sym, data: ohlc, upColor: "#f4f4f5", upLineColor: "#f4f4f5", color: "#18181b", lineColor: "#d4d4d8" },
-        { type: "line", name: "EMA20", data: ohlc.map((d, i) => [d[0], +e20s[i].toFixed(2)]), color: "#e4e4e7", lineWidth: 1.5, enableMouseTracking: false },
-        { type: "line", name: "EMA50", data: ohlc.map((d, i) => [d[0], +e50s[i].toFixed(2)]), color: "#71717a", lineWidth: 1.4, enableMouseTracking: false }
-      ]
-    });
   }
 
   async function renderChartAndHasil() {
     const seq = ++fetchSeq;
-    const fallbackBars = genBars(sym, tf);
-    drawChartFromBars(fallbackBars);
-    const liveBars = await fetchMarketBars(sym, tf);
+    renderTradingViewEmbed();
+    // Optional background check to proxy endpoint for status badge honesty
+    const bars = await fetchMarketBars(sym, tf);
     if (seq !== fetchSeq) return;
-    if (liveBars && liveBars.length) drawChartFromBars(liveBars);
+    const closes = bars.map((d) => d[4]);
+    const e20s = emaSeries(closes, 20);
+    const e50s = emaSeries(closes, 50);
+    $("ema20Val").textContent = e20s.at(-1).toFixed(2);
+    $("ema50Val").textContent = e50s.at(-1).toFixed(2);
+    $("rsi14Val").textContent = calcRSI(closes, 14).toFixed(2);
+    $("atr14Val").textContent = calcATR(bars, 14).toFixed(2);
   }
 
   function switchTab(tab) {
@@ -799,7 +696,7 @@
     if (tab === "chart" || tab === "hasil") {
       mountChartShell(tab);
       renderChartAndHasil();
-      requestAnimationFrame(() => { if (hcInstance) hcInstance.reflow(); });
+      requestAnimationFrame(() => { renderTradingViewEmbed(); });
     }
     if (tab === "risk") renderRisk();
     if (tab === "history") renderHistory();
@@ -849,21 +746,6 @@
     b.classList.add("active");
   }));
   ["inModal", "inRiskPct"].forEach((id) => $(id).addEventListener("input", renderRisk));
-  ["inBid", "inAsk"].forEach((id) => $(id).addEventListener("input", () => {
-    $("askLabel").textContent = `Ask ${(Number($("inAsk").value) || 0).toFixed(2)}`;
-    $("bidLabel").textContent = `Bid ${(Number($("inBid").value) || 0).toFixed(2)}`;
-    if ($("paneHasil").classList.contains("show") || $("paneChart").classList.contains("show")) {
-      drawChartFromBars(genBars(sym, tf));
-    }
-  }));
-  const syncMt5Btn = $("syncMt5Btn");
-  if (syncMt5Btn) syncMt5Btn.addEventListener("click", () => {
-    $("inBid").value = "46791.91";
-    $("inAsk").value = "46798.31";
-    $("askLabel").textContent = "Ask 46798.31";
-    $("bidLabel").textContent = "Bid 46791.91";
-    drawChartFromBars(genBars(sym, tf));
-  });
 
   $("themeBtn").addEventListener("click", () => {
     const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
@@ -885,20 +767,9 @@
 
   const resetBtn = $("resetZoomBtn");
   if (resetBtn) resetBtn.addEventListener("click", () => {
-    if (hcInstance && hcInstance.xAxis && hcInstance.xAxis[0]) hcInstance.xAxis[0].setExtremes(null, null);
+    renderTradingViewEmbed();
   });
-  window.addEventListener("resize", () => { if (hcInstance) hcInstance.reflow(); });
-  const plotHost = $("hcPlot");
-  if (plotHost) {
-    let lastTap = 0;
-    plotHost.addEventListener("touchend", () => {
-      const now = Date.now();
-      if (now - lastTap < 280 && hcInstance && hcInstance.xAxis && hcInstance.xAxis[0]) {
-        hcInstance.xAxis[0].setExtremes(null, null);
-      }
-      lastTap = now;
-    }, { passive: true });
-  }
+  
   mountChartShell("chart");
   renderChartAndHasil();
   renderRisk();
