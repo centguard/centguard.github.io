@@ -479,8 +479,10 @@
     const pendPart = pendVal != null ? ` | ${pendLabel} ${fmt(pendVal)}` : "";
     $("copyLine").textContent = `${state.sym} ${state.tf} ${side} | NOW ${fmt(now)}${pendPart} | SL ${fmt(sl)} | TP1 ${fmt(tp1)} | TP2 ${fmt(tp2)} | TP3 ${fmt(tp3)}`;
 
-    const rightW = 74;
+    const rightW = 78;
+    const rightPad = 24; // ruang kosong di kanan sebelum sumbu harga
     const plotW = Math.max(120, w - rightW);
+    const drawW = Math.max(80, plotW - rightPad);
     const bottomH = 22;
     const plotH = Math.max(120, h - bottomH);
 
@@ -523,7 +525,7 @@
     ctx.setLineDash([]);
 
     // MT5 OHLC Bar (default) or Candlestick
-    const stepX = plotW / slice.length;
+    const stepX = drawW / slice.length;
     const bodyW = Math.max(2, stepX * 0.62);
     const tickW = Math.max(2, Math.min(6, stepX * 0.36));
     slice.forEach((b, i) => {
@@ -622,7 +624,8 @@
     const step = (canvas.clientWidth || 400) / Math.max(20, state.viewCount);
     const effCount = Math.max(20, Math.min(state.bars.length, state.viewCount));
     const maxOff = Math.max(0, state.bars.length - effCount);
-    state.offset = Math.max(0, Math.min(maxOff, dragStartOffset + Math.round(dx / step)));
+    // Swipe left (dx < 0) -> offset increases (scroll back into history)
+    state.offset = Math.max(0, Math.min(maxOff, dragStartOffset - Math.round(dx / step)));
     draw();
   });
   const endDrag = (e) => {
@@ -634,8 +637,12 @@
   };
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
+  let touchStartX = 0, touchStartOffset = 0;
   canvas.addEventListener("touchstart", (e) => {
-    if (e.touches.length === 2) {
+    if (e.touches.length === 1) {
+      touchStartX = e.touches[0].clientX;
+      touchStartOffset = state.offset;
+    } else if (e.touches.length === 2) {
       pinchStartDist = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY
@@ -644,7 +651,14 @@
     }
   }, { passive: true });
   canvas.addEventListener("touchmove", (e) => {
-    if (e.touches.length === 2 && pinchStartDist > 0) {
+    if (e.touches.length === 1) {
+      const dx = e.touches[0].clientX - touchStartX;
+      const step = (canvas.clientWidth || 400) / Math.max(20, state.viewCount);
+      const effCount = Math.max(20, Math.min(state.bars.length, state.viewCount));
+      const maxOff = Math.max(0, state.bars.length - effCount);
+      state.offset = Math.max(0, Math.min(maxOff, touchStartOffset - Math.round(dx / step)));
+      draw();
+    } else if (e.touches.length === 2 && pinchStartDist > 0) {
       const dist = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY
