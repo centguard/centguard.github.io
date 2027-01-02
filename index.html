@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0d11" />
 <link rel="icon" type="image/png" sizes="32x32" href="./hashteak-01.png?v=3" />
 <link rel="apple-touch-icon" sizes="512x512" href="./hashteak-01.png?v=3" />
-<title>Analisa Chart v3.35 — CentGuard MT5 SS-Guard</title>
+<title>Analisa Chart v3.35 — CentGuard MT5 Auto-Role SS</title>
 <script src="https://code.highcharts.com/stock/highstock.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
@@ -123,7 +123,14 @@
     background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:8px 10px; flex-shrink:0;
   }
   .ss-panel.show { display:flex; }
-  .ss-thumb { width:84px; height:54px; object-fit:cover; border-radius:6px; border:1px solid var(--border); background:var(--panel-2); }
+  .ss-thumb-wrap { display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; }
+  .ss-thumb-wrap.active .ss-thumb { outline:2px solid var(--active-bg); }
+  .ss-thumb { width:78px; height:50px; object-fit:cover; border-radius:6px; border:1px solid var(--border); background:var(--panel-2); }
+  .ss-role-sel {
+    font-size:0.6rem; font-family:ui-monospace,monospace; color:var(--text);
+    background:var(--panel-2); border:1px solid var(--border); border-radius:4px;
+    padding:1px 3px; max-width:78px;
+  }
   .ss-fields { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
   .ss-fields input { width:105px; padding:5px 7px; font-size:0.78rem; }
 </style>
@@ -191,6 +198,7 @@
       <input type="number" id="ssPtsInput" placeholder="Pts (mis. 640)" step="1" min="0" />
       <input type="number" id="ssSpreadInput" placeholder="Spread" step="0.01" />
       <input type="number" id="ssEquityInput" placeholder="Equity (cent)" step="100000" />
+      <button type="button" id="ssScanActiveBtn">Baca SS Aktif</button>
       <button type="button" id="ssApplyBtn">Terapkan</button>
       <button type="button" id="ssCloseBtn">Tutup</button>
       <button type="button" id="ssClearBtn">Hapus</button>
@@ -687,44 +695,169 @@
     saveState(); ssConfirmed = true; analyze(false);
     $("ssStatus").textContent = "Tersinkron ke Order.";
   });
-  $("ssFile").addEventListener("change", async (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const thumb = $("ssThumb");
-    if (thumb) {
-      if (thumb.dataset.objUrl) URL.revokeObjectURL(thumb.dataset.objUrl);
-      const url = URL.createObjectURL(f);
-      thumb.dataset.objUrl = url;
-      thumb.src = url;
+  const ROLE_KEYS = ["quote", "equity", "chart"];
+  let ssBatchData = [];
+  let activeSsIdx = 0;
+
+  function detectSsRole(txt, fallbackIdx) {
+    const low = (txt || "").toLowerCase();
+    if (/balance|equity|free margin|margin level|credit/.test(low)) return "equity";
+    if (/\b(m5|m15|h1|h4|d1|w1)\b|ohlc|ema/.test(low)) return "chart";
+    if (/spread|bid|ask|xau|btc|quotes/.test(low)) return "quote";
+    return ROLE_KEYS[fallbackIdx] || "chart";
+  }
+
+  function syncSsInputsFromBatch(selectedIdx = activeSsIdx) {
+    activeSsIdx = Math.max(0, Math.min(selectedIdx, ssBatchData.length - 1));
+    const quoteItem = ssBatchData.find((d) => d.role === "quote") || ssBatchData[0];
+    const eqItem = ssBatchData.find((d) => d.role === "equity");
+    const chartItem = ssBatchData.find((d) => d.role === "chart");
+
+    if (quoteItem?.bid && quoteItem?.ask) {
+      $("ssBidInput").value = quoteItem.bid.toFixed(2);
+      $("ssAskInput").value = quoteItem.ask.toFixed(2);
+      if (quoteItem.spread != null) $("ssSpreadInput").value = quoteItem.spread.toFixed(2);
     }
-    $("ssPanel").classList.add("show");
-    if (typeof Tesseract === "undefined") {
-      $("ssStatus").textContent = "Preview siap. Isi Bid/Ask manual lalu klik Terapkan.";
-      return;
+    if (eqItem?.equity) {
+      $("ssEquityInput").value = Math.round(eqItem.equity);
     }
-    $("ssStatus").textContent = "Membaca SS...";
+    if (chartItem?.pts != null) {
+      $("ssPtsInput").value = Math.round(chartItem.pts);
+    }
+    document.querySelectorAll("#ssThumbs .ss-thumb-wrap").forEach((el, idx) => {
+      el.classList.toggle("active", idx === activeSsIdx);
+      const sel = el.querySelector("select");
+      if (sel && ssBatchData[idx]) sel.value = ssBatchData[idx].role;
+    });
+  }
+
+  async function scanSingleSs(idx) {
+    const item = ssBatchData[idx];
+    if (!item || !item.file || typeof Tesseract === "undefined") return;
+    const sym = $("symbolSelect").value;
+    const expected = sym === "BTCUSD" ? 47170 : 3551;
+    const maxSensible = sym === "BTCUSD" ? 300 : 8;
+
+    $("ssStatus").textContent = `Membaca SS${idx + 1} (${item.role})...`;
     try {
-      const out = await Tesseract.recognize(f, "eng");
-      const sym = $("symbolSelect").value;
-      const expected = sym === "BTCUSD" ? 47170 : 3551;
-      const rawNums = ((out?.data?.text || "").match(/\d{3,6}(?:\.\d{1,2})?/g) || [])
-        .map(Number)
-        .filter((n) => Number.isFinite(n) && n > expected * 0.65 && n < expected * 1.35);
-      if (rawNums.length >= 2) {
-        const [a, b] = rawNums.sort((x, y) => x - y);
-        $("ssBidInput").value = a.toFixed(2);
-        $("ssAskInput").value = b.toFixed(2);
-        const diff = b - a;
-        const maxSensible = sym === "BTCUSD" ? 300 : 8;
-        $("ssStatus").textContent = diff > maxSensible
-          ? `Peringatan OCR: selisih ${diff.toFixed(2)} tidak wajar. Koreksi Bid/Ask sebelum Terapkan.`
-          : "Cek angka lalu klik Terapkan.";
+      const out = await Tesseract.recognize(item.file, "eng");
+      const txt = out?.data?.text || "";
+      if (!item.manualRole) {
+        item.role = detectSsRole(txt, idx);
+      }
+      const nums = (txt.match(/\d{3,8}(?:[\s.,]\d{1,2})?/g) || [])
+        .map((s) => Number(String(s).replace(/\s+/g, "").replace(/,/g, "")))
+        .filter((n) => Number.isFinite(n) && n > 0);
+
+      item.bid = null; item.ask = null; item.spread = null; item.equity = null; item.pts = null;
+
+      if (item.role === "quote") {
+        const quotes = nums.filter((n) => n > expected * 0.65 && n < expected * 1.35).sort((a, b) => a - b);
+        if (quotes.length >= 2) {
+          let bestDiff = Infinity, a = quotes[0], b = quotes[1];
+          for (let k = 0; k < quotes.length - 1; k++) {
+            const d = quotes[k + 1] - quotes[k];
+            if (d < bestDiff) { bestDiff = d; a = quotes[k]; b = quotes[k + 1]; }
+          }
+          item.bid = a;
+          item.ask = b;
+          item.spread = bestDiff <= maxSensible ? Number(bestDiff.toFixed(2)) : null;
+          item.raw = `Bid ${a.toFixed(2)} / Ask ${b.toFixed(2)}` + (bestDiff > maxSensible ? ` (SP ${bestDiff.toFixed(2)} tidak wajar)` : ` (SP ${bestDiff.toFixed(2)})`);
+        } else {
+          item.raw = "Quote kurang yakin";
+        }
+      } else if (item.role === "equity") {
+        const eqCandidates = nums.filter((n) => n >= 100000).sort((a, b) => b - a);
+        if (eqCandidates.length) {
+          item.equity = eqCandidates[0];
+          item.raw = `Equity ~${Math.round(eqCandidates[0]).toLocaleString("id-ID")} cent`;
+        } else {
+          item.raw = "Equity tidak terdeteksi";
+        }
       } else {
-        $("ssStatus").textContent = "OCR kurang yakin untuk " + sym + ". Isi Bid/Ask manual lalu klik Terapkan.";
+        const ptsCand = nums.find((n) => n >= 50 && n <= 5000 && (n < expected * 0.5 || n > expected * 1.5));
+        if (ptsCand != null) item.pts = ptsCand;
+        item.raw = ptsCand != null ? `Pts ~${Math.round(ptsCand)}` : "Ref Chart";
       }
     } catch (_) {
-      $("ssStatus").textContent = "Gagal OCR. Isi Bid/Ask manual lalu klik Terapkan.";
+      item.raw = "OCR gagal";
     }
+  }
+
+  function renderSsThumbs(files) {
+    const thumbsHost = $("ssThumbs");
+    if (!thumbsHost) return;
+    thumbsHost.querySelectorAll("img").forEach((img) => {
+      if (img.dataset.objUrl) URL.revokeObjectURL(img.dataset.objUrl);
+    });
+    thumbsHost.innerHTML = "";
+    files.forEach((file, idx) => {
+      const wrap = document.createElement("div");
+      wrap.className = "ss-thumb-wrap" + (idx === activeSsIdx ? " active" : "");
+      const img = document.createElement("img");
+      img.className = "ss-thumb";
+      img.alt = `Preview SS ${idx + 1}`;
+      const url = URL.createObjectURL(file);
+      img.dataset.objUrl = url;
+      img.src = url;
+      const sel = document.createElement("select");
+      sel.className = "ss-role-sel";
+      [["quote", "Quote"], ["equity", "Equity"], ["chart", "Chart"]].forEach(([val, lbl]) => {
+        const opt = document.createElement("option");
+        opt.value = val; opt.textContent = lbl;
+        if (ssBatchData[idx]?.role === val) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      sel.addEventListener("click", (ev) => ev.stopPropagation());
+      sel.addEventListener("change", () => {
+        if (ssBatchData[idx]) {
+          ssBatchData[idx].role = sel.value;
+          ssBatchData[idx].manualRole = true;
+          syncSsInputsFromBatch(idx);
+          $("ssStatus").textContent = `SS${idx + 1} diubah ke ${sel.value.toUpperCase()} — klik Baca SS Aktif jika ingin scan ulang.`;
+        }
+      });
+      wrap.append(img, sel);
+      wrap.addEventListener("click", () => {
+        syncSsInputsFromBatch(idx);
+        const item = ssBatchData[idx];
+        if (item) $("ssStatus").textContent = `SS${idx + 1} (${item.role.toUpperCase()}) • ${item.raw || "Cek angka manual"}`;
+      });
+      thumbsHost.appendChild(wrap);
+    });
+  }
+
+  $("ssScanActiveBtn").addEventListener("click", async () => {
+    if (!ssBatchData.length) return;
+    await scanSingleSs(activeSsIdx);
+    renderSsThumbs(ssBatchData.map((d) => d.file));
+    syncSsInputsFromBatch(activeSsIdx);
+    const item = ssBatchData[activeSsIdx];
+    $("ssStatus").textContent = `Scan ulang SS${activeSsIdx + 1} (${item?.role || "-"}): ${item?.raw || "-"}`;
+  });
+
+  $("ssFile").addEventListener("change", async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    activeSsIdx = 0;
+    ssBatchData = files.map((file, idx) => ({
+      idx, file, role: ROLE_KEYS[idx] || "chart", manualRole: false,
+      bid: null, ask: null, spread: null, equity: null, pts: null, raw: ""
+    }));
+    renderSsThumbs(files);
+    $("ssPanel").classList.add("show");
+    if (typeof Tesseract === "undefined") {
+      $("ssStatus").textContent = `${files.length} preview siap. Atur peran Quote/Equity/Chart lalu isi manual.`;
+      return;
+    }
+
+    for (let i = 0; i < files.length; i++) {
+      await scanSingleSs(i);
+    }
+    renderSsThumbs(files);
+    syncSsInputsFromBatch(0);
+    const summary = ssBatchData.map((d, idx) => `SS${idx + 1}[${d.role}]:${d.raw || "-"}`).join(" | ");
+    $("ssStatus").textContent = `${summary} — cek lalu klik Terapkan.`;
   });
 
   document.querySelectorAll("#tfGroup button").forEach((b) => b.addEventListener("click", () => {
